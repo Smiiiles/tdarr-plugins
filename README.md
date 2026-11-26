@@ -1,0 +1,68 @@
+# Tdarr plugins
+
+Classic Tdarr plugins for a home media server: AMD/Intel VAAPI HEVC transcoding with Opus audio, track titles, filename cleanup and safety checks against bloated or broken output.
+
+Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480). Written with [Claude](https://claude.ai) by Anthropic.
+
+## Plugins
+
+| Plugin | Stage | What it does |
+| --- | --- | --- |
+| `Custom_Hardlink_Filter` | Pre-processing | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. Cache files bypass the check. |
+| `Custom_Image_Removal` | Pre-processing | Removes embedded image streams (cover art etc.) without requeueing. |
+| `Custom_Language_Filter` | Pre-processing | Filters on audio track languages. See the description in the plugin for the exact rules. |
+| `Combined_HEVC_Opus_Transcode` | Pre-processing | Single pass: bitrate filter, VAAPI HEVC 8-bit video encode and Opus audio encode. |
+| `Custom_Set_Video_Title` | Pre-processing | Sets the video track title from the filename and post-transcode bitrate, sets audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`. |
+| `Clean_Media_Renames` | Post-processing | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. |
+| `Custom_File_Size_Check` | Pre-processing | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` container tag so the transcode plugin skips the file for good, instead of looping. |
+| `Custom_Modified_Date_Filter` | Pre-processing | Filters files by modified date. Cache files bypass the check. |
+| `Custom_Opus_Adaptive_Surround` | Pre-processing | Standalone Opus audio transcoder with bitrate based on channel layout. |
+| `HEVC_Bitrate_Filter` | Pre-processing | Skips HEVC files that are already efficiently encoded for their resolution and HDR status. |
+
+## Stack order I use
+
+1. `Custom_Hardlink_Filter`
+2. `Custom_Image_Removal`
+3. Community: `Tdarr_Plugin_lmg1_Reorder_Streams`
+4. Community: `Tdarr_Plugin_MC93_Migz1Remux`
+5. `Custom_Language_Filter`
+6. `Combined_HEVC_Opus_Transcode`
+7. `Custom_Set_Video_Title`
+8. `Clean_Media_Renames`
+9. `Custom_File_Size_Check`
+
+## Requirements
+
+- Tdarr with classic plugin stacks (tested on 3.10.00)
+- A VAAPI capable GPU exposed to the container (`/dev/dri/renderD128`). HDR 10-bit sources are not re-encoded, because older AMD cards like the RX 480 only encode 8-bit HEVC.
+- `ffmpeg` and `ffprobe` (included in the Tdarr image)
+- `mkvpropedit` from MKVToolNix
+- `exiftool` for the corruption check
+
+## Install
+
+Copy the `.js` files into **both** plugin folders inside the Tdarr container:
+
+~~~
+/app/server/Tdarr/Plugins/Local/
+/app/Tdarr_Node/assets/app/plugins/Local/
+~~~
+
+No restart is needed. Add the plugins to your library's transcode stack.
+
+Keep backup copies **outside** `Local/`. Tdarr 3.10 reads every file in that folder, and a `.bak` copy with the same plugin id makes the plugin show up as "Read error" in the stack.
+
+## Clean_Media_Renames inputs
+
+| Input | Example |
+| --- | --- |
+| `sonarr_url` | `http://192.168.1.10:8989` |
+| `sonarr_api_key` | Sonarr > Settings > General > Security |
+| `radarr_url` | `http://192.168.1.10:7878` |
+| `radarr_api_key` | Radarr > Settings > General > Security |
+
+Leave a pair empty to skip that app. The plugin uses the Sonarr/Radarr history to find the release source for the filename, and triggers a rescan after renaming so the file does not show as missing.
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
