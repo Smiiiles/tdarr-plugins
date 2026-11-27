@@ -300,7 +300,7 @@ const plugin = (file, librarySettings, inputs, otherArguments) => {
       name = name.replace(editionPattern, '').trim();
     }
 
-    // Catches stuck-on groups like "Title -Erai-raws (WEBRip-1080p HEVC)" -
+    // Catches stuck-on groups like "Title -Some-Group (WEBRip-1080p HEVC)" -
     // space before hyphen, NO space after (unlike normal " - " separators),
     // sitting directly before the trailing tech-info parens block.
     const stuckGroupPattern = /\s-([^\s()][^()]*?)\s*(?=\([^()]*(?:WEB|Bluray|Remux|HDTV|PDTV|DVD|SDTV|HEVC|H\.264|H\.265|x26[45]|AV1|HDR|DDP|AC3|DTS|TrueHD|FLAC|Opus|\d{3,4}p)[^()]*\)\s*$)/i;
@@ -317,7 +317,7 @@ const plugin = (file, librarySettings, inputs, otherArguments) => {
       const lastSepIdx = inner.lastIndexOf(' - ');
       if (lastSepIdx !== -1) {
         let candidate = inner.slice(lastSepIdx + 3).trim();
-        // strip a tech tag accidentally glued onto the front (e.g. "1080p-Erai-raws" -> "Erai-raws"),
+        // strip a tech tag accidentally glued onto the front (e.g. "1080p-Some-Group" -> "Some-Group"),
         // leftover from older corrupted runs
         const stuckPrefix = candidate.match(/^(\d{3,4}p|HEVC|H\.264|H\.265|x26[45]|AVC|AV1|WEBDL|WEBRip|WEB|BluRay|Bluray|Remux|HDTV|Opus|FLAC|DTS|TrueHD|AC3|EAC3|DDP|AAC)-(.+)$/i);
         if (stuckPrefix) candidate = stuckPrefix[2];
