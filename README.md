@@ -2,7 +2,7 @@
 
 Classic Tdarr plugins for a home media server: AMD/Intel VAAPI HEVC transcoding with Opus audio, track titles, filename cleanup and safety checks against bloated or broken output.
 
-Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480). Written with [Claude](https://claude.ai) by Anthropic.
+Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480). Written with Claude Opus 5.5 (Medium).
 
 ## Plugins
 
