@@ -41,7 +41,19 @@ Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480). Written 
 
 ## Install
 
-Copy the `.js` files into **both** plugin folders inside the Tdarr container:
+On the Docker host. It copies the plugins into both folders of the container named `tdarr` and warns about missing tools:
+
+~~~
+curl -fsSL https://github.com/Smiiiles/tdarr-plugins/releases/latest/download/install.sh | bash
+~~~
+
+For another container name, or `--deps` to also install mkvtoolnix and exiftool inside the container (gone again when the container is recreated):
+
+~~~
+curl -fsSL https://github.com/Smiiiles/tdarr-plugins/releases/latest/download/install.sh | bash -s -- mytdarr --deps
+~~~
+
+By hand: copy the `.js` files into **both** plugin folders inside the Tdarr container:
 
 ~~~
 /app/server/Tdarr/Plugins/Local/
