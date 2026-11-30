@@ -1,8 +1,16 @@
-# Tdarr plugins
+<h1 align="center">Tdarr plugins</h1>
+
+<p align="center">
+  <a href="https://github.com/Smiiiles/tdarr-plugins/releases/latest"><img src="https://img.shields.io/github/v/release/Smiiiles/tdarr-plugins" alt="Latest release"></a>
+  <a href="https://github.com/Smiiiles/tdarr-plugins/stargazers"><img src="https://img.shields.io/github/stars/Smiiiles/tdarr-plugins" alt="GitHub stars"></a>
+  <a href="https://github.com/Smiiiles/tdarr-plugins/commits/main"><img src="https://img.shields.io/github/last-commit/Smiiiles/tdarr-plugins" alt="Last commit"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Smiiiles/tdarr-plugins" alt="License"></a>
+  <a href="https://ko-fi.com/smiiles"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
+</p>
 
 Classic Tdarr plugins for a home media server: AMD/Intel VAAPI HEVC transcoding with Opus audio, track titles, filename cleanup and safety checks against bloated or broken output.
 
-Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480). Written with Claude Opus 5.5 (Medium).
+Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480).
 
 ## Plugins
 
@@ -39,7 +47,7 @@ Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480). Written 
 - `mkvpropedit` from MKVToolNix
 - `exiftool` for the corruption check
 
-## Install
+## Installing it
 
 On the Docker host. It copies the plugins into both folders of the container named `tdarr` and warns about missing tools:
 
@@ -75,6 +83,22 @@ Keep backup copies **outside** `Local/`. Tdarr 3.10 reads every file in that fol
 
 Leave a pair empty to skip that app. The plugin uses the Sonarr/Radarr history to find the release source for the filename, and triggers a rescan after renaming so the file does not show as missing.
 
+## A few notes
+
+- This is a side project, maintained when time allows. Bug reports and pull requests are welcome. If something breaks, say which plugin, your Tdarr version and GPU, and include the job report. That helps a lot when trying to reproduce it.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to get started. Everyone taking part in the project is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Support
+
+If it's useful to you, starring the repo or buying me a coffee on [Ko-fi](https://ko-fi.com/smiiles) helps keep it going.
+
+Questions, bugs or feature requests: open an [issue](https://github.com/Smiiiles/tdarr-plugins/issues), or email [smiles.foil072@passinbox.com](mailto:smiles.foil072@passinbox.com).
+
 ## License
 
 GPL-3.0, see [LICENSE](LICENSE).
+
+Written with Claude Opus 5.5 (Medium).
