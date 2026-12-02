@@ -83,9 +83,9 @@ Keep backup copies **outside** `Local/`. Tdarr 3.10 reads every file in that fol
 
 Leave a pair empty to skip that app. The plugin uses the Sonarr/Radarr history to find the release source for the filename, and triggers a rescan after renaming so the file does not show as missing.
 
-## A few notes
+## Notes
 
-- This is a side project, maintained when time allows. Bug reports and pull requests are welcome. If something breaks, say which plugin, your Tdarr version and GPU, and include the job report. That helps a lot when trying to reproduce it.
+- Built for my own setup and fixed when I have time. Issues and pull requests are welcome. If something breaks, say which plugin, your Tdarr version and GPU, and include the job report. That helps a lot when trying to reproduce it.
 
 ## Contributing
 
