@@ -4,7 +4,7 @@
 #   CONTAINER  container name, default tdarr
 #   --classic  only the classic plugins
 #   --flow     only the flow plugins
-#   --deps     also apt-install mkvtoolnix and exiftool inside the container (lost when the container is recreated)
+#   --deps     also apt-install mkvtoolnix inside the container (lost when the container is recreated)
 set -euo pipefail
 
 C=tdarr
@@ -63,9 +63,9 @@ if [ "$FLOW" = 1 ]; then
 fi
 
 if [ "$DEPS" = 1 ]; then
-  $D exec "$C" sh -c 'apt-get update && apt-get install -y mkvtoolnix libimage-exiftool-perl'
+  $D exec "$C" sh -c 'apt-get update && apt-get install -y mkvtoolnix'
 fi
-for t in ffmpeg ffprobe mkvpropedit exiftool; do
+for t in ffmpeg ffprobe mkvpropedit; do
   $D exec "$C" sh -c "command -v $t" >/dev/null || echo ">> warning: $t not found in $C (run with --deps, or provide it another way)"
 done
 echo ">> done. No restart needed. Classic plugins go in a library's transcode stack, flow plugins are under Local in the flow editor."

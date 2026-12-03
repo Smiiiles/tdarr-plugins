@@ -60,7 +60,6 @@ The Hardlink Filter flow plugin stays here only. Tdarr already has [Check For Ha
 - A VAAPI capable GPU exposed to the container (`/dev/dri/renderD128`). HDR 10-bit sources are not re-encoded, because older AMD cards like the RX 480 only encode 8-bit HEVC.
 - `ffmpeg` and `ffprobe` (included in the Tdarr image)
 - `mkvpropedit` from MKVToolNix
-- `exiftool` for the corruption check
 
 ## Installing it
 
@@ -70,7 +69,7 @@ Run this on the Docker host. It copies the classic and flow plugins into the ser
 curl -fsSL https://github.com/Smiiiles/tdarr-plugins/releases/latest/download/install.sh | bash
 ~~~
 
-Options: a container name, `--classic` or `--flow` to install only one kind, and `--deps` to also install mkvtoolnix and exiftool inside the container (gone again when the container is recreated):
+Options: a container name, `--classic` or `--flow` to install only one kind, and `--deps` to also install mkvtoolnix inside the container (gone again when the container is recreated):
 
 ~~~
 curl -fsSL https://github.com/Smiiiles/tdarr-plugins/releases/latest/download/install.sh | bash -s -- mytdarr --flow --deps
