@@ -19,8 +19,7 @@ For larger changes or new features, open an issue first, so the idea and approac
 
 Every pull request is reviewed before merging. Changes get extra attention when they touch:
 
-- anything that deletes, replaces or renames media files
-- the Sonarr/Radarr API calls and keys
+- anything that deletes or replaces media files
 - ffmpeg arguments that could produce broken or bloated output
 
 If your change touches any of these, say so in the pull request and explain why it's needed.
