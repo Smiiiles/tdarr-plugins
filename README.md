@@ -16,10 +16,10 @@ Built for and tested on my own setup: Tdarr 3.11.00 in Docker on Linux, AMD RX 4
 
 | Plugin | Does | Classic | Flow | What it does |
 | --- | --- | --- | --- | --- |
-| Hardlink Filter | Filter | `Custom_Hardlink_Filter` | - | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. Cache files bypass the check. |
+| Hardlink Filter | Filter | `Custom_Hardlink_Filter` | `file/hardlinkFilter` | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. |
 | Modified Date Filter | Filter | `Custom_Modified_Date_Filter` | - | Filters files by modified date. Cache files bypass the check. |
 | HEVC Bitrate Filter | Filter | `HEVC_Bitrate_Filter` | `video/hevcBitrateFilter` | Skips files that are already efficiently encoded for their resolution, and keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. |
-| Image Removal | Transcode | `Custom_Image_Removal` | - | Removes embedded image streams (cover art etc.) without requeueing. |
+| Image Removal | Transcode | `Custom_Image_Removal` | - | Removes embedded image streams (cover art etc.) without requeueing. In a flow, use Tdarr's Remove Stream By Property on video codec `mjpeg,png` instead. |
 | Audio Language Filter | Transcode | `Custom_Language_Filter` | `ffmpegCommand/ffmpegCommandAudioLanguageFilter` | Keeps one audio stream per language, preferring lossless. |
 | Adaptive Opus Audio Transcoder | Transcode | `Custom_Opus_Adaptive_Surround` | `ffmpegCommand/ffmpegCommandAdaptiveOpusAudioTranscoder` | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
 | VAAPI HEVC + Opus Transcode | Transcode | `Combined_HEVC_Opus_Transcode` | - | Classic only. Single pass: bitrate filter, VAAPI HEVC 8-bit video encode and Opus audio encode. In a flow, use Tdarr's own video encoder plugins with the two audio plugins above. |
@@ -39,6 +39,8 @@ The flow plugins are submitted to the official [Tdarr_Plugins](https://github.co
 - [#1071](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1071) HEVC Bitrate Filter
 - [#1072](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1072) File Size Check
 - [#1070](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1070) Fix for Tdarr's VAAPI encoder check, which always picked the first render device. Not in this repo, since it patches a Tdarr file.
+
+The Hardlink Filter flow plugin stays here only. Tdarr already has [Check For Hardlinks](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/948), but it can't log the skipped files for a later requeue.
 
 ## Classic stack order I use
 
