@@ -9,20 +9,32 @@ Open an [issue](https://github.com/Smiiiles/tdarr-plugins/issues). Describe what
 ## Making a change
 
 1. Fork the repo and branch off `main`.
-2. Make your change in the existing code style. Look at the surrounding code first so it fits in.
-3. Run the plugin on a few test files in Tdarr, including files it should skip. Check `node --check` on the plugin file.
+2. Install your copy from the clone into a test Tdarr container, then run the plugin on a small test library, including files it should skip:
+
+   ~~~
+   ./install.sh <container>
+   ~~~
+
+3. Check the syntax:
+
+   ~~~
+   for f in classic/*.js flow/*/*/*/index.js; do node --check "$f"; done
+   ~~~
+
 4. Open a pull request that says what changed and how you tested it.
 
-For larger changes or new features, open an issue first, so the idea and approach can be discussed before you spend time on it.
+Open an issue first for bigger changes or new features, so we can agree on the approach before you spend time on it.
 
-## Review
+The flow plugins, except Hardlink Filter, come from the upstream pull requests listed in the README. Once those are merged, fix bugs in [Tdarr_Plugins](https://github.com/HaveAGitGat/Tdarr_Plugins) too.
 
-Every pull request is reviewed before merging. Changes get extra attention when they touch:
+## Be careful with
+
+These can ruin media files:
 
 - anything that deletes or replaces media files
 - ffmpeg arguments that could produce broken or bloated output
 
-If your change touches any of these, say so in the pull request and explain why it's needed.
+Say in the pull request if your change touches any of these, and why.
 
 ## License
 
