@@ -17,7 +17,7 @@ Built for and tested on my own setup: Tdarr 3.11.00 in Docker on Linux, AMD RX 4
 | Plugin | Classic | Flow | What it does |
 | --- | :-: | :-: | --- |
 | Hardlink Filter | ✓ | ✓ | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. |
-| Modified Date Filter | ✓ | | Skips files by modified date. |
+| Modified Date Filter | ✓ | | Skips files by modified date. In a flow, run it (or the community `Tdarr_Plugin_tsld_filter_modified_date`) with Tdarr's Run Classic Filter Plugin. |
 | HEVC Bitrate Filter | ✓ | ✓ | Decides if the video is worth re-encoding from its codec, resolution, HDR and bitrate. Keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. |
 | Image Removal | ✓ | | Removes embedded cover art and other image streams. In a flow, use Tdarr's Remove Stream By Property on video codec `mjpeg,png`. |
 | Audio Language Filter | ✓ | ✓ | Keeps one audio stream per language, preferring lossless. |
