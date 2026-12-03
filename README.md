@@ -14,18 +14,18 @@ Built for and tested on my own setup: Tdarr 3.11.00 in Docker on Linux, AMD RX 4
 
 ## Plugins
 
-| Plugin | Does | Classic | Flow | What it does |
-| --- | --- | --- | --- | --- |
-| Hardlink Filter | Filter | `Custom_Hardlink_Filter` | `file/hardlinkFilter` | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. |
-| Modified Date Filter | Filter | `Custom_Modified_Date_Filter` | - | Filters files by modified date. Cache files bypass the check. |
-| HEVC Bitrate Filter | Filter | `HEVC_Bitrate_Filter` | `video/hevcBitrateFilter` | Skips files that are already efficiently encoded for their resolution, and keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. |
-| Image Removal | Transcode | `Custom_Image_Removal` | - | Removes embedded image streams (cover art etc.) without requeueing. In a flow, use Tdarr's Remove Stream By Property on video codec `mjpeg,png` instead. |
-| Audio Language Filter | Transcode | `Custom_Language_Filter` | `ffmpegCommand/ffmpegCommandAudioLanguageFilter` | Keeps one audio stream per language, preferring lossless. |
-| Adaptive Opus Audio Transcoder | Transcode | `Custom_Opus_Adaptive_Surround` | `ffmpegCommand/ffmpegCommandAdaptiveOpusAudioTranscoder` | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
-| VAAPI HEVC + Opus Transcode | Transcode | `Combined_HEVC_Opus_Transcode` | - | Classic only. Single pass: bitrate filter, VAAPI HEVC 8-bit video encode and Opus audio encode. In a flow, use Tdarr's own video encoder plugins with the two audio plugins above. |
-| Set Video & Audio Track Titles | Transcode | `Custom_Set_Video_Title` | `tools/setVideoAudioTrackTitles` | Sets the video track title from the filename and bitrate, audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`, in place. |
-| Clean Media Renames | Rename | `Clean_Media_Renames` | `file/cleanMediaRenames` | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. |
-| File Size Check | Check | `Custom_File_Size_Check` | `file/fileSizeCheck` | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. |
+| Plugin | Classic | Flow | What it does |
+| --- | :-: | :-: | --- |
+| Hardlink Filter | ✓ | ✓ | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. |
+| Modified Date Filter | ✓ | | Skips files by modified date. |
+| HEVC Bitrate Filter | ✓ | ✓ | Decides if the video is worth re-encoding from its codec, resolution, HDR and bitrate. Keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. |
+| Image Removal | ✓ | | Removes embedded cover art and other image streams. In a flow, use Tdarr's Remove Stream By Property on video codec `mjpeg,png`. |
+| Audio Language Filter | ✓ | ✓ | Keeps one audio stream per language, preferring lossless. |
+| Adaptive Opus Audio Transcoder | ✓ | ✓ | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
+| VAAPI HEVC + Opus Transcode | ✓ | | Bitrate filter, VAAPI HEVC 8-bit encode and Opus audio in one pass. In a flow, use Tdarr's Set Video Encoder with the plugins above. |
+| Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`, in place. |
+| Clean Media Renames | ✓ | ✓ | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. |
+| File Size Check | ✓ | ✓ | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. |
 
 Classic plugins are in [classic/](classic), flow plugins in [flow/](flow).
 
@@ -42,7 +42,29 @@ The flow plugins are submitted to the official [Tdarr_Plugins](https://github.co
 
 The Hardlink Filter flow plugin stays here only. Tdarr already has [Check For Hardlinks](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/948), but it can't log the skipped files for a later requeue.
 
-## Classic stack order I use
+## Flow I use
+
+My movie and TV libraries run this flow. The anime flow is the same with quality 19 and a 25% lower size bound.
+
+1. Input File
+2. Hardlink Filter. Output 2 is left unconnected, so hardlinked files end the flow here.
+3. Begin Command
+4. Remove Stream By Property: video codec `mjpeg,png` (cover art)
+5. Reorder Streams
+6. Set Container: `mkv`
+7. Audio Language Filter
+8. Adaptive Opus Audio Transcoder
+9. HEVC Bitrate Filter. Output 2 skips the video encode and goes straight to Execute.
+10. Set Video Encoder: HEVC, VAAPI, quality 20
+11. Execute
+12. File Size Check, bounds 38-105%. Output 2 goes to Fail Flow, which keeps the original.
+13. Replace Original File
+14. Clean Media Renames
+15. Set Video & Audio Track Titles
+
+## Classic stack
+
+The stack I used before moving to flows:
 
 1. `Custom_Hardlink_Filter`
 2. `Custom_Image_Removal`
