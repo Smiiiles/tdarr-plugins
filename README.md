@@ -8,26 +8,39 @@
   <a href="https://ko-fi.com/smiiles"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
-Classic Tdarr plugins for a home media server: AMD/Intel VAAPI HEVC transcoding with Opus audio, track titles, filename cleanup and safety checks against bloated or broken output.
+Tdarr plugins for a home media server: VAAPI HEVC transcoding with Opus audio, track titles, filename cleanup and safety checks against bloated or broken output. Most of them come both as classic plugins for plugin stacks and as flow plugins for Tdarr Flows.
 
-Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480).
+Built for and tested on my own setup: Tdarr 3.11.00 in Docker on Linux, AMD RX 480.
 
 ## Plugins
 
-| Plugin | Stage | What it does |
-| --- | --- | --- |
-| `Custom_Hardlink_Filter` | Pre-processing | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. Cache files bypass the check. |
-| `Custom_Image_Removal` | Pre-processing | Removes embedded image streams (cover art etc.) without requeueing. |
-| `Custom_Language_Filter` | Pre-processing | Filters on audio track languages. See the description in the plugin for the exact rules. |
-| `Combined_HEVC_Opus_Transcode` | Pre-processing | Single pass: bitrate filter, VAAPI HEVC 8-bit video encode and Opus audio encode. |
-| `Custom_Set_Video_Title` | Pre-processing | Sets the video track title from the filename and post-transcode bitrate, sets audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`. |
-| `Clean_Media_Renames` | Post-processing | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. |
-| `Custom_File_Size_Check` | Pre-processing | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` container tag so the transcode plugin skips the file for good, instead of looping. |
-| `Custom_Modified_Date_Filter` | Pre-processing | Filters files by modified date. Cache files bypass the check. |
-| `Custom_Opus_Adaptive_Surround` | Pre-processing | Standalone Opus audio transcoder with bitrate based on channel layout. |
-| `HEVC_Bitrate_Filter` | Pre-processing | Skips HEVC files that are already efficiently encoded for their resolution and HDR status. |
+| Plugin | Does | Classic | Flow | What it does |
+| --- | --- | --- | --- | --- |
+| Hardlink Filter | Filter | `Custom_Hardlink_Filter` | - | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. Cache files bypass the check. |
+| Modified Date Filter | Filter | `Custom_Modified_Date_Filter` | - | Filters files by modified date. Cache files bypass the check. |
+| HEVC Bitrate Filter | Filter | `HEVC_Bitrate_Filter` | `video/hevcBitrateFilter` | Skips files that are already efficiently encoded for their resolution, and keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. |
+| Image Removal | Transcode | `Custom_Image_Removal` | - | Removes embedded image streams (cover art etc.) without requeueing. |
+| Audio Language Filter | Transcode | `Custom_Language_Filter` | `ffmpegCommand/ffmpegCommandAudioLanguageFilter` | Keeps one audio stream per language, preferring lossless. |
+| Adaptive Opus Audio Transcoder | Transcode | `Custom_Opus_Adaptive_Surround` | `ffmpegCommand/ffmpegCommandAdaptiveOpusAudioTranscoder` | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
+| VAAPI HEVC + Opus Transcode | Transcode | `Combined_HEVC_Opus_Transcode` | - | Classic only. Single pass: bitrate filter, VAAPI HEVC 8-bit video encode and Opus audio encode. In a flow, use Tdarr's own video encoder plugins with the two audio plugins above. |
+| Set Video & Audio Track Titles | Transcode | `Custom_Set_Video_Title` | `tools/setVideoAudioTrackTitles` | Sets the video track title from the filename and bitrate, audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`, in place. |
+| Clean Media Renames | Rename | `Clean_Media_Renames` | `file/cleanMediaRenames` | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. |
+| File Size Check | Check | `Custom_File_Size_Check` | `file/fileSizeCheck` | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. |
 
-## Stack order I use
+Classic plugins are in [classic/](classic), flow plugins in [flow/](flow).
+
+## Upstream
+
+The flow plugins are submitted to the official [Tdarr_Plugins](https://github.com/HaveAGitGat/Tdarr_Plugins) repo. Once merged they show up under Community in the flow editor and the local copies from here aren't needed anymore.
+
+- [#1067](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1067) Audio Language Filter and Adaptive Opus Audio Transcoder
+- [#1068](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1068) Clean Media Renames
+- [#1069](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1069) Set Video & Audio Track Titles
+- [#1071](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1071) HEVC Bitrate Filter
+- [#1072](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1072) File Size Check
+- [#1070](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1070) Fix for Tdarr's VAAPI encoder check, which always picked the first render device. Not in this repo, since it patches a Tdarr file.
+
+## Classic stack order I use
 
 1. `Custom_Hardlink_Filter`
 2. `Custom_Image_Removal`
@@ -41,7 +54,7 @@ Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480).
 
 ## Requirements
 
-- Tdarr with classic plugin stacks (tested on 3.10.00)
+- Tdarr with plugin stacks or Flows (tested on 3.11.00)
 - A VAAPI capable GPU exposed to the container (`/dev/dri/renderD128`). HDR 10-bit sources are not re-encoded, because older AMD cards like the RX 480 only encode 8-bit HEVC.
 - `ffmpeg` and `ffprobe` (included in the Tdarr image)
 - `mkvpropedit` from MKVToolNix
@@ -49,30 +62,41 @@ Built for and tested on my own Tdarr setup (Linux, Docker, AMD RX 480).
 
 ## Installing it
 
-On the Docker host. It copies the plugins into both folders of the container named `tdarr` and warns about missing tools:
+Run this on the Docker host. It copies the classic and flow plugins into the server and node folders of the container named `tdarr`, and warns about missing tools:
 
 ~~~
 curl -fsSL https://github.com/Smiiiles/tdarr-plugins/releases/latest/download/install.sh | bash
 ~~~
 
-For another container name, or `--deps` to also install mkvtoolnix and exiftool inside the container (gone again when the container is recreated):
+Options: a container name, `--classic` or `--flow` to install only one kind, and `--deps` to also install mkvtoolnix and exiftool inside the container (gone again when the container is recreated):
 
 ~~~
-curl -fsSL https://github.com/Smiiiles/tdarr-plugins/releases/latest/download/install.sh | bash -s -- mytdarr --deps
+curl -fsSL https://github.com/Smiiiles/tdarr-plugins/releases/latest/download/install.sh | bash -s -- mytdarr --flow --deps
 ~~~
 
-By hand: copy the `.js` files into **both** plugin folders inside the Tdarr container:
+No restart is needed. Classic plugins go in a library's transcode stack. Flow plugins are under Local in the flow editor.
+
+### By hand
+
+Classic: copy the files in `classic/` into **both** folders inside the Tdarr container:
 
 ~~~
 /app/server/Tdarr/Plugins/Local/
 /app/Tdarr_Node/assets/app/plugins/Local/
 ~~~
 
-No restart is needed. Add the plugins to your library's transcode stack.
+Keep backup copies **outside** `Local/`. Tdarr reads every file in that folder, and a `.bak` copy with the same plugin id makes the plugin show up as "Read error" in the stack.
 
-Keep backup copies **outside** `Local/`. Tdarr 3.10 reads every file in that folder, and a `.bak` copy with the same plugin id makes the plugin show up as "Read error" in the stack.
+Flow: copy what's inside `flow/` (the category folders) into **both** of these, keeping the folder structure:
 
-## Clean_Media_Renames inputs
+~~~
+/app/server/Tdarr/Plugins/FlowPlugins/LocalFlowPlugins/
+/app/Tdarr_Node/assets/app/plugins/FlowPlugins/LocalFlowPlugins/
+~~~
+
+## Clean Media Renames inputs
+
+Both versions take the same Sonarr/Radarr inputs:
 
 | Input | Example |
 | --- | --- |
@@ -85,7 +109,7 @@ Leave a pair empty to skip that app. The plugin uses the Sonarr/Radarr history t
 
 ## Notes
 
-- Built for my own setup and fixed when I have time. Issues and pull requests are welcome. If something breaks, say which plugin, your Tdarr version and GPU, and include the job report. That helps a lot when trying to reproduce it.
+- Built for my own setup and fixed when I have time. Issues and pull requests are welcome. If something breaks, say which plugin, classic or flow, your Tdarr version and GPU, and include the job report. That helps a lot when trying to reproduce it.
 
 ## Contributing
 
@@ -101,4 +125,4 @@ Questions, bugs or feature requests: open an [issue](https://github.com/Smiiiles
 
 GPL-3.0, see [LICENSE](LICENSE).
 
-Written with Claude Opus 5.5 (Medium).
+Written with Claude Opus 5.5.

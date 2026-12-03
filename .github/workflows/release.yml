@@ -30,7 +30,8 @@ jobs:
               done
               ;;
             tdarr-plugins)
-              cp Tdarr_Plugin_*.js dist/
+              cp classic/Tdarr_Plugin_*.js dist/
+              tar -czf dist/flow-plugins.tar.gz -C flow .
               ;;
             marker-tools)
               ;;
