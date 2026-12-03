@@ -14,22 +14,35 @@ Built for and tested on my own setup: Tdarr 3.11.00 in Docker on Linux, AMD RX 4
 
 ## Plugins
 
-| Plugin | Classic | Flow | What it does | Replaces |
-| --- | :-: | :-: | --- | --- |
-| Hardlink Filter | ✓ | ✓ | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. | Check For Hardlinks (can't log skipped files) |
-| Modified Date Filter | ✓ | | Skips files by modified date. In a flow, run it (or the community `Tdarr_Plugin_tsld_filter_modified_date`) with Tdarr's Run Classic Filter Plugin. | `Tdarr_Plugin_tsld_filter_modified_date` |
-| HEVC Bitrate Filter | ✓ | ✓ | Decides if the video is worth re-encoding from its codec, resolution, HDR and bitrate. Keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. | Check Video Resolution, Check Video Bitrate, Check HDR, Check 10 Bit, Check Video Codec |
-| Image Removal | ✓ | | Removes embedded cover art and other image streams. In a flow, use Tdarr's Remove Stream By Property on video codec `mjpeg,png`. | Remove Stream By Property |
-| Audio Language Filter | ✓ | ✓ | Keeps one audio stream per language, preferring lossless. | Remove Stream By Property (drops languages, can't pick the best stream) |
-| Adaptive Opus Audio Transcoder | ✓ | ✓ | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. | Check Audio Codec, Check Audio Bitrate, Check Channel Count (per file, not per stream) |
-| VAAPI HEVC + Opus Transcode | ✓ | | Bitrate filter, VAAPI HEVC 8-bit encode and Opus audio in one pass. In a flow, use Tdarr's Set Video Encoder with the plugins above. | Set Video Encoder plus everything the plugins above replace |
-| Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`, in place. | Run MKVPropEdit (fixed arguments only) |
-| Clean Media Renames | ✓ | ✓ | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. | Rename File, Apply Radarr Or Sonarr Naming Policy, Notify Radarr Or Sonarr |
-| File Size Check | ✓ | ✓ | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. | Compare File Size Ratio, Run Health Check, Check Streams Count, Compare File Duration Ratio, Check Video Bitrate, Run MKVPropEdit |
-
-Replaces lists the existing Tdarr plugins that do the same job, alone or chained together. Where it says what they can't do, that's the gap this plugin fills.
+| Plugin | Classic | Flow | What it does |
+| --- | :-: | :-: | --- |
+| Hardlink Filter | ✓ | ✓ | Skips files with more than one hardlink (torrent still seeding) and logs them for a later requeue. |
+| Modified Date Filter | ✓ | | Skips files by modified date. In a flow, run it (or the community `Tdarr_Plugin_tsld_filter_modified_date`) with Tdarr's Run Classic Filter Plugin. |
+| HEVC Bitrate Filter | ✓ | ✓ | Decides if the video is worth re-encoding from its codec, resolution, HDR and bitrate. Keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. |
+| Image Removal | ✓ | | Removes embedded cover art and other image streams. In a flow, use Tdarr's Remove Stream By Property on video codec `mjpeg,png`. |
+| Audio Language Filter | ✓ | ✓ | Keeps one audio stream per language, preferring lossless. |
+| Adaptive Opus Audio Transcoder | ✓ | ✓ | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
+| VAAPI HEVC + Opus Transcode | ✓ | | Bitrate filter, VAAPI HEVC 8-bit encode and Opus audio in one pass. In a flow, use Tdarr's Set Video Encoder with the plugins above. |
+| Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`, in place. |
+| Clean Media Renames | ✓ | ✓ | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. |
+| File Size Check | ✓ | ✓ | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. |
 
 Classic plugins are in [classic/](classic), flow plugins in [flow/](flow).
+
+## What they replace
+
+Existing Tdarr plugins that do the same job, alone or chained together. Where it says what they can't do, that's the gap the plugin fills.
+
+- **Hardlink Filter:** Check For Hardlinks (can't log skipped files)
+- **Modified Date Filter:** `Tdarr_Plugin_tsld_filter_modified_date`
+- **HEVC Bitrate Filter:** Check Video Resolution, Check Video Bitrate, Check HDR, Check 10 Bit, Check Video Codec
+- **Image Removal:** Remove Stream By Property
+- **Audio Language Filter:** Remove Stream By Property (drops languages, can't pick the best stream)
+- **Adaptive Opus Audio Transcoder:** Check Audio Codec, Check Audio Bitrate, Check Channel Count (per file, not per stream)
+- **VAAPI HEVC + Opus Transcode:** Set Video Encoder plus everything the plugins above replace
+- **Set Video & Audio Track Titles:** Run MKVPropEdit (fixed arguments only)
+- **Clean Media Renames:** Rename File, Apply Radarr Or Sonarr Naming Policy, Notify Radarr Or Sonarr
+- **File Size Check:** Compare File Size Ratio, Run Health Check, Check Streams Count, Compare File Duration Ratio, Check Video Bitrate, Run MKVPropEdit
 
 ## Upstream
 
