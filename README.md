@@ -35,14 +35,14 @@ Existing Tdarr plugins that do the same job, alone or chained together. Where it
 
 - **Hardlink Filter:** Check For Hardlinks (can't log skipped files)
 - **Modified Date Filter:** `Tdarr_Plugin_tsld_filter_modified_date`
-- **HEVC Bitrate Filter:** Check Video Resolution, Check Video Bitrate, Check HDR, Check 10 Bit, Check Video Codec
+- **HEVC Bitrate Filter:** A combo of Check Video Resolution, Check Video Bitrate, Check HDR, Check 10 Bit and Check Video Codec
 - **Image Removal:** Remove Stream By Property
 - **Audio Language Filter:** Remove Stream By Property (drops languages, can't pick the best stream)
-- **Adaptive Opus Audio Transcoder:** Check Audio Codec, Check Audio Bitrate, Check Channel Count (per file, not per stream)
-- **VAAPI HEVC + Opus Transcode:** Set Video Encoder plus everything the plugins above replace
+- **Adaptive Opus Audio Transcoder:** A combo of Check Audio Codec, Check Audio Bitrate and Check Channel Count (per file, not per stream)
+- **VAAPI HEVC + Opus Transcode:** A combo of Set Video Encoder and everything the plugins above replace
 - **Set Video & Audio Track Titles:** Run MKVPropEdit (fixed arguments only)
-- **Clean Media Renames:** Rename File, Apply Radarr Or Sonarr Naming Policy, Notify Radarr Or Sonarr
-- **File Size Check:** Compare File Size Ratio, Run Health Check, Check Streams Count, Compare File Duration Ratio, Check Video Bitrate, Run MKVPropEdit
+- **Clean Media Renames:** A combo of Rename File, Apply Radarr Or Sonarr Naming Policy and Notify Radarr Or Sonarr
+- **File Size Check:** A combo of Compare File Size Ratio, Run Health Check, Check Streams Count, Compare File Duration Ratio, Check Video Bitrate and Run MKVPropEdit
 
 ## Upstream
 
