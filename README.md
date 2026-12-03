@@ -117,6 +117,8 @@ Flow: copy what's inside `flow/` (the category folders) into **both** of these, 
 /app/Tdarr_Node/assets/app/plugins/FlowPlugins/LocalFlowPlugins/
 ~~~
 
+The node also needs each flow plugin at `LocalFlowPlugins/<plugin>/<version>/index.js`, without the category folder and with one `../` less in every `require(...)` path. The install script does this for you.
+
 ## Clean Media Renames inputs
 
 Both versions take the same Sonarr/Radarr inputs:

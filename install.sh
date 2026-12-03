@@ -60,6 +60,16 @@ if [ "$FLOW" = 1 ]; then
     $D cp "$T/flow/." "$C:$d/"
     echo ">> copied $(ls "$T"/flow/*/*/*/index.js | wc -l) flow plugins to $C:$d"
   done
+  NODE_FLAT=/app/Tdarr_Node/assets/app/plugins/FlowPlugins/LocalFlowPlugins
+  mkdir "$T/flat"
+  for f in "$T"/flow/*/*/*/index.js; do
+    v=$(basename "$(dirname "$f")")
+    id=$(basename "$(dirname "$(dirname "$f")")")
+    mkdir -p "$T/flat/$id/$v"
+    sed "s#require(\([\"']\)\.\./#require(\1#" "$f" > "$T/flat/$id/$v/index.js"
+  done
+  $D cp "$T/flat/." "$C:$NODE_FLAT/"
+  echo ">> copied node layout (<plugin>/<version>) to $C:$NODE_FLAT"
 fi
 
 if [ "$DEPS" = 1 ]; then
