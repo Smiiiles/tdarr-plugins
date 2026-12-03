@@ -37,7 +37,8 @@ The flow plugins are submitted to the official [Tdarr_Plugins](https://github.co
 - [#1068](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1068) Clean Media Renames
 - [#1069](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1069) Set Video & Audio Track Titles
 - [#1071](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1071) HEVC Bitrate Filter
-- [#1072](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1072) File Size Check
+
+File Size Check stays here only. Its upstream PR ([#1072](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1072)) was closed, since existing nodes like Compare File Size Ratio and Run MKVPropEdit cover most of it.
 
 The Hardlink Filter flow plugin stays here only. Tdarr already has [Check For Hardlinks](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/948), but it can't log the skipped files for a later requeue.
 

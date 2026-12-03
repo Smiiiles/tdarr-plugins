@@ -161,9 +161,8 @@ const plugin = (file, librarySettings, inputs, otherArguments) => {
     throw new Error(reason);
   }
 
-  if (!file.file_size || file.file_size === 0) {
-    response.infoLog += 'No new file produced, skipping size check.\n';
-    return response;
+  if (!file.file_size || !origFile.file_size) {
+    throw new Error('No file size to compare, failing the size check.');
   }
 
   const newSize = file.file_size;

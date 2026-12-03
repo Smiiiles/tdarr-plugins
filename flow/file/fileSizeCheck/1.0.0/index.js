@@ -160,8 +160,8 @@ var plugin = function (args) {
     var newSize = Number(args.inputFileObj.file_size);
     var oldSize = Number(orig.file_size);
     if (!newSize || !oldSize) {
-        args.jobLog('No file size to compare, skipping the size check.\n');
-        return { outputFileObj: args.inputFileObj, outputNumber: 1, variables: args.variables };
+        args.jobLog('No file size to compare, failing the size check.\n');
+        return { outputFileObj: args.inputFileObj, outputNumber: 2, variables: args.variables };
     }
     var ratio = Math.round((newSize / oldSize) * 100);
     var sizeText = "New file is ".concat(newSize.toFixed(3), " MB, ").concat(ratio, "% of the original ").concat(oldSize.toFixed(3), " MB");
