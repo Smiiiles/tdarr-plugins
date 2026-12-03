@@ -34,10 +34,10 @@ Classic plugins are in [classic/](classic), flow plugins in [flow/](flow).
 Existing Tdarr plugins that do the same job, alone or chained together. Where it says what they can't do, that's the gap the plugin fills.
 
 - **Hardlink Filter:** Check For Hardlinks (can't log skipped files)
-- **Modified Date Filter:** `Tdarr_Plugin_tsld_filter_modified_date`
+- **Modified Date Filter:** `Tdarr_Plugin_tsld_filter_modified_date` (same check, but it also filters Tdarr's cache files, so a file that was just transcoded earlier in the stack counts as 0 days old and gets stopped. This one lets cache files through.)
 - **HEVC Bitrate Filter:** A combo of Check Video Resolution, Check Video Bitrate, Check HDR, Check 10 Bit and Check Video Codec
 - **Image Removal:** Remove Stream By Property
-- **Audio Language Filter:** Remove Stream By Property (drops languages, can't pick the best stream)
+- **Audio Language Filter:** Remove Stream By Property (drops languages but can't pick the best stream)
 - **Adaptive Opus Audio Transcoder:** A combo of Check Audio Codec, Check Audio Bitrate and Check Channel Count (per file, not per stream)
 - **VAAPI HEVC + Opus Transcode:** A combo of Set Video Encoder and everything the plugins above replace
 - **Set Video & Audio Track Titles:** Nothing, it's an entirely new feature. Run MKVPropEdit takes no arguments and only adds track statistics tags.
