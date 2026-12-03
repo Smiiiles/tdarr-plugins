@@ -40,6 +40,7 @@ Existing Tdarr plugins that do the same job, alone or chained together. Where it
 - **Audio Language Filter:** Remove Stream By Property (drops languages, can't pick the best stream)
 - **Adaptive Opus Audio Transcoder:** A combo of Check Audio Codec, Check Audio Bitrate and Check Channel Count (per file, not per stream)
 - **VAAPI HEVC + Opus Transcode:** A combo of Set Video Encoder and everything the plugins above replace
+- **Set Video & Audio Track Titles:** Nothing, it's an entirely new feature. Run MKVPropEdit takes no arguments and only adds track statistics tags.
 - **Clean Media Renames:** A combo of Rename File, Apply Radarr Or Sonarr Naming Policy and Notify Radarr Or Sonarr
 - **File Size Check:** A combo of Compare File Size Ratio, Run Health Check, Check Streams Count, Compare File Duration Ratio and Check Video Bitrate
 
