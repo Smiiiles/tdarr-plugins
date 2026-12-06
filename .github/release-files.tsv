@@ -1,0 +1,14 @@
+`install.sh`	Copies the plugins into the server and node folders of the container
+`flow-plugins.tar.gz`	All flow plugins, in the server's `FlowPlugins/LocalFlowPlugins` layout
+`Tdarr_Plugin_Custom_Hardlink_Filter.js`	Classic plugin: skips files with more than one hardlink (still seeding)
+`Tdarr_Plugin_Custom_Modified_Date_Filter.js`	Classic plugin: skips files by modified date, but lets Tdarr's cache files through
+`Tdarr_Plugin_HEVC_Bitrate_Filter.js`	Classic plugin: decides if the video is worth re-encoding from its codec, resolution, HDR and bitrate
+`Tdarr_Plugin_Custom_Image_Removal.js`	Classic plugin: removes embedded cover art and other image streams
+`Tdarr_Plugin_Custom_Language_Filter.js`	Classic plugin: keeps one audio stream per language, preferring lossless
+`Tdarr_Plugin_Custom_Opus_Adaptive_Surround.js`	Classic plugin: copies or transcodes each audio stream to Opus, bitrate by codec, bitrate and channel layout
+`Tdarr_Plugin_Combined_HEVC_Opus_Transcode.js`	Classic plugin: bitrate filter, VAAPI HEVC 8-bit encode and Opus audio in one pass
+`Tdarr_Plugin_Custom_Set_Video_Title.js`	Classic plugin: sets video and audio track titles and backfills subtitle language tags, with `mkvpropedit`
+`Tdarr_Plugin_Clean_Media_Renames.js`	Classic plugin: rebuilds the filename and tells Sonarr/Radarr to rescan
+`Tdarr_Plugin_Custom_File_Size_Check.js`	Classic plugin: checks for corruption and the new size, tags failures with `TDARR_SIZE_FAIL`
+`SHA256SUMS`	SHA-256 checksums of the files above. Check them with `sha256sum -c SHA256SUMS --ignore-missing`
+Source code (zip, tar.gz)	The repo at this version
