@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
+If you use the flow plugins, check two defaults after updating: Rescan After Rename in Clean Media Renames is now off, and Primary Languages is now only `eng`.
+
+### Added
+
+- Fill Subtitle Languages & Measure ASS Size as a flow plugin. The subtitle part of Set Video & Audio Track Titles (flow) moved here.
+- Clean Media Renames (flow): an edition gets its own `{Edition}` part in the name.
+- Set Video & Audio Track Titles (flow): title templates, and Refresh Track Statistics First, so the bitrates are right after a transcode. It reads the whole file once and can be turned off.
+- Audio Language Filter (flow): a Prefer setting (lossless, channels or bitrate). Commentary and descriptive tracks rank last.
+
+### Changed
+
+- Clean Media Renames (flow): Rescan After Rename is off by default, and Primary Languages is `eng` instead of `eng,swe`.
+- Set Video & Audio Track Titles (flow): audio titles include the language, and the channel layout is added to every track by default instead of only Atmos tracks.
+- Audio Language Filter (flow) is now called Keep Best Audio Stream Per Language in the flow editor.
+
+### Fixed
+
+- File Size Check: tags on chapters and attachments are kept when a file is tagged with `TDARR_SIZE_FAIL`. If the existing tags can't be read the file is not tagged, instead of losing them.
+- HEVC Bitrate Filter (flow) and VAAPI HEVC + Opus Transcode: the video is kept when the HDR10+ check can't read any frames, instead of being treated as not HDR10+.
+- HEVC Bitrate Filter (flow): Dolby Vision is also recognised by the codec tag in MP4 files, and the HDR10+ check skips cover art.
+- Set Video & Audio Track Titles (classic): season, chapter and binary tags are kept when the subtitle size is written.
+- Adaptive Opus Audio Transcoder (flow): never transcodes its own output again, and keeps the tags of the other streams.
+- Clean Media Renames (flow): handles short names like `Show.Name.S01E02.mkv` and editions before the year, and doesn't overwrite another file that already has the new name.
+
 ## [1.2.3] - 2026-12-03
 
 ### Fixed
@@ -47,7 +73,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First release: ten classic plugins for Tdarr's transcode stack and an `install.sh` that copies them into the container.
 
-[unreleased]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.3...HEAD
+[unreleased]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.0...v1.2.1

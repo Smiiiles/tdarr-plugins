@@ -10,7 +10,7 @@
 
 Tdarr plugins for a home media server: VAAPI HEVC transcoding with Opus audio, track titles, filename cleanup and safety checks against bloated or broken output. Most of them come both as classic plugins for plugin stacks and as flow plugins for Tdarr Flows.
 
-Built for and tested on my own setup: Tdarr 3.11.00 in Docker on Linux, AMD RX 480.
+Built for and tested on my own setup: Tdarr 3.14.00 in Docker on Linux, AMD RX 480.
 
 ## Plugins
 
@@ -20,11 +20,12 @@ Built for and tested on my own setup: Tdarr 3.11.00 in Docker on Linux, AMD RX 4
 | Modified Date Filter | ✓ | | Skips files by modified date. In a flow, run it (or the community `Tdarr_Plugin_tsld_filter_modified_date`) with Tdarr's Run Classic Filter Plugin. |
 | HEVC Bitrate Filter | ✓ | ✓ | Decides if the video is worth re-encoding from its codec, resolution, HDR and bitrate. Keeps Dolby Vision, HDR10+, 10-bit and AV1 sources. |
 | Image Removal | ✓ | | Removes embedded cover art and other image streams. In a flow, use Tdarr's Remove Stream By Property on video codec `mjpeg,png`. |
-| Audio Language Filter | ✓ | ✓ | Keeps one audio stream per language, preferring lossless. |
+| Audio Language Filter | ✓ | ✓ | Keeps one audio stream per language, preferring lossless. The flow version is called Keep Best Audio Stream Per Language, ranks commentary tracks last and can also prefer channels or bitrate. |
 | Adaptive Opus Audio Transcoder | ✓ | ✓ | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
 | VAAPI HEVC + Opus Transcode | ✓ | | Bitrate filter, VAAPI HEVC 8-bit encode and Opus audio in one pass. In a flow, use Tdarr's Set Video Encoder with the plugins above. |
-| Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, audio track titles to bitrate (plus layout if Atmos) and backfills missing subtitle language tags. Uses `mkvpropedit`, in place. |
-| Clean Media Renames | ✓ | ✓ | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and tells Sonarr/Radarr to rescan. |
+| Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, and audio track titles from language, bitrate and layout. The flow version uses templates and refreshes the track statistics first, so the bitrates are right after a transcode. The classic one also does the job of the plugin below. Uses `mkvpropedit`, in place. |
+| Fill Subtitle Languages & Measure ASS Size | | ✓ | Fills in missing subtitle languages from MediaInfo, and tags files with small ASS/SSA subtitles with `TDARR_SUB_RATIO` and `TDARR_SUB_SMALL`. |
+| Clean Media Renames | ✓ | ✓ | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and can tell Sonarr/Radarr to rescan. |
 | File Size Check | ✓ | ✓ | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. |
 
 Classic plugins are in [classic/](classic), flow plugins in [flow/](flow).
@@ -40,7 +41,8 @@ Existing Tdarr plugins that do the same job, alone or chained together. Where it
 - **Audio Language Filter:** Remove Stream By Property (drops languages but can't pick the best stream)
 - **Adaptive Opus Audio Transcoder:** A combo of Check Audio Codec, Check Audio Bitrate and Check Channel Count (per file, not per stream)
 - **VAAPI HEVC + Opus Transcode:** A combo of Set Video Encoder and everything the plugins above replace
-- **Set Video & Audio Track Titles:** Nothing, it's an entirely new feature. Run MKVPropEdit takes no arguments and only adds track statistics tags.
+- **Set Video & Audio Track Titles:** Nothing, it's an entirely new feature. Run MKVPropEdit only adds track statistics tags.
+- **Fill Subtitle Languages & Measure ASS Size:** Nothing, also new
 - **Clean Media Renames:** A combo of Rename File, Apply Radarr Or Sonarr Naming Policy and Notify Radarr Or Sonarr
 - **File Size Check:** A combo of Compare File Size Ratio, Run Health Check, Check Streams Count, Compare File Duration Ratio and Check Video Bitrate
 
@@ -48,10 +50,17 @@ Existing Tdarr plugins that do the same job, alone or chained together. Where it
 
 The flow plugins are submitted to the official [Tdarr_Plugins](https://github.com/HaveAGitGat/Tdarr_Plugins) repo. Once merged they show up under Community in the flow editor and the local copies from here aren't needed anymore.
 
-- [#1067](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1067) Audio Language Filter and Adaptive Opus Audio Transcoder
+- [#1067](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1067) Adaptive Opus Audio Transcoder
 - [#1068](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1068) Clean Media Renames
 - [#1069](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1069) Set Video & Audio Track Titles
-- [#1071](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1071) HEVC Bitrate Filter
+- [#1073](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1073) Keep Best Audio Stream Per Language (Audio Language Filter)
+
+The flow plugins here are the same as in those PRs, except that Set Video & Audio Track Titles also keeps a `- CQP 20` ending that the classic plugins wrote.
+
+Two plugins are all-in-one versions that stay here. Upstream they are split into smaller ones:
+
+- HEVC Bitrate Filter: Check Bitrate By Resolution ([#1071](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1071), merged) and Check HDR Video 2.0.0 ([#1093](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1093))
+- Fill Subtitle Languages & Measure ASS Size: an option on Run MKVPropEdit ([#1092](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1092)) and Check ASS Subtitle Size ([#1074](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1074))
 
 File Size Check stays here only. Its upstream PR ([#1072](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1072)) was closed, since existing nodes like Compare File Size Ratio and Run Health Check cover most of it.
 
@@ -72,10 +81,11 @@ My movie and TV libraries run this flow. The anime flow is the same with quality
 9. HEVC Bitrate Filter. Output 2 skips the video encode and goes straight to Execute.
 10. Set Video Encoder: HEVC, VAAPI, quality 20
 11. Execute
-12. File Size Check, bounds 38-105%. Output 2 goes to Fail Flow, which keeps the original.
+12. File Size Check, bounds 38-105%. On output 2 the flow starts over from the original without encoding the video, so the audio, name and titles still get done. If the check fails again it goes to Fail Flow, which keeps the original.
 13. Replace Original File
-14. Clean Media Renames
-15. Set Video & Audio Track Titles
+14. Clean Media Renames: primary languages `eng,swe`, Rescan After Rename on
+15. Set Video & Audio Track Titles: Add Channel Layout `atmos`
+16. Fill Subtitle Languages & Measure ASS Size
 
 ## Classic stack
 
@@ -93,7 +103,7 @@ The stack I used before moving to flows:
 
 ## Requirements
 
-- Tdarr with plugin stacks or Flows (tested on 3.11.00)
+- Tdarr with plugin stacks or Flows (tested on 3.14.00)
 - A VAAPI capable GPU exposed to the container (`/dev/dri/renderD128`). HDR 10-bit sources are not re-encoded, because older AMD cards like the RX 480 only encode 8-bit HEVC.
 - `ffmpeg` and `ffprobe` (included in the Tdarr image)
 - `mkvpropedit` from MKVToolNix
@@ -136,7 +146,7 @@ The node also needs each flow plugin at `LocalFlowPlugins/<plugin>/<version>/ind
 
 ## Clean Media Renames inputs
 
-Both versions take the same Sonarr/Radarr inputs:
+Both versions take the same Sonarr/Radarr inputs (names below are from the classic version):
 
 | Input | Example |
 | --- | --- |
@@ -145,7 +155,7 @@ Both versions take the same Sonarr/Radarr inputs:
 | `radarr_url` | `http://192.168.1.10:7878` |
 | `radarr_api_key` | Radarr > Settings > General > Security |
 
-Leave a pair empty to skip that app. The plugin uses the Sonarr/Radarr history to find the release source for the filename, and triggers a rescan after renaming so the file does not show as missing.
+Leave a pair empty to skip that app. The plugin uses the Sonarr/Radarr history to find the release source for the filename, and can trigger a rescan after renaming so the file does not show as missing. The classic version always does, the flow version has a Rescan After Rename switch that is off by default.
 
 ## Notes
 
@@ -165,4 +175,4 @@ Questions, bugs or feature requests: open an [issue](https://github.com/Smiiiles
 
 GPL-3.0, see [LICENSE](LICENSE).
 
-Written with Claude Opus 5.5.
+Written with Claude Opus 5.5 and Claude Opus 5.6.

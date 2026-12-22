@@ -16,7 +16,7 @@ $CHANGES
 
 ## Supported
 
-Tdarr with classic plugin stacks or Flows (tested on 3.11.00), in Docker on Linux. The VAAPI transcode needs an AMD or Intel GPU at `/dev/dri/renderD128`. HDR and 10-bit sources are not re-encoded.
+Tdarr with classic plugin stacks or Flows (tested on 3.14.00), in Docker on Linux. The VAAPI transcode needs an AMD or Intel GPU at `/dev/dri/renderD128`. HDR and 10-bit sources are not re-encoded.
 
 ## Files
 
