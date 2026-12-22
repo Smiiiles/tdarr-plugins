@@ -433,13 +433,19 @@ const plugin = (file, librarySettings, inputs, otherArguments) => {
             response.infoLog += 'Sub size check: nothing measured, will retry next pass.\n';
           } else {
             const entry = r => `s${r.t.trackNum} ${r.t.lang} ${r.ratio.toFixed(3)} ${r.main}`;
+            // mkvpropedit replaces all global tags, so the existing ones are read first and written back too
+            const existing = spawnSync('mkvextract', [file._id, 'tags', '-'], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+            if (existing.status !== 0 && existing.status !== 1) throw new Error('could not read the existing tags, so none are written');
+            const kept = (existing.stdout.match(/<Tag>[\s\S]*?<\/Tag>/g) || [])
+              .filter(t => !/<TrackUID>/.test(t))
+              .map(t => t.replace(/<Simple>\s*<Name>TDARR_SUB_(?:RATIO|SMALL)<\/Name>[\s\S]*?<\/Simple>\s*/g, ''))
+              .filter(t => /<Simple>/.test(t)).join('\n');
             const merged = {};
-            Object.keys(globalTags).forEach(k => { if (!/^TDARR_SUB_(RATIO|SMALL)$/i.test(k)) merged[k] = globalTags[k]; });
             merged.TDARR_SUB_RATIO = results.map(entry).join('; ');
             const small = results.filter(r => r.ratio < SMALL);
             if (small.length) merged.TDARR_SUB_SMALL = small.map(entry).join('; ');
             const simples = Object.keys(merged).map(k => `    <Simple>\n      <Name>${xmlEsc(k)}</Name>\n      <String>${xmlEsc(merged[k])}</String>\n    </Simple>\n`).join('');
-            const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE Tags SYSTEM "matroskatags.dtd">\n<Tags>\n  <Tag>\n${simples}  </Tag>\n</Tags>\n`;
+            const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE Tags SYSTEM "matroskatags.dtd">\n<Tags>\n${kept}\n  <Tag>\n${simples}  </Tag>\n</Tags>\n`;
             const tmpTagFile = file._id + '.tdarr_subtags.xml';
             fs.writeFileSync(tmpTagFile, xml);
             const r = spawnSync('mkvpropedit', [file._id, '--tags', 'global:' + tmpTagFile]);

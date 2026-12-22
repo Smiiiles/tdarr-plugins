@@ -49,10 +49,15 @@ const plugin = (file, librarySettings, inputs, otherArguments) => {
     if (fs.existsSync(tmpTagFile)) fs.unlinkSync(tmpTagFile);
     let kept = '';
     const ex = spawnSync('mkvextract', [origFile.file, 'tags', tmpTagFile]);
-    if (ex.status === 0 && fs.existsSync(tmpTagFile)) {
+    // mkvextract exits with 1 on warnings and writes no file when there are no tags
+    if (ex.status !== 0 && ex.status !== 1) {
+      response.infoLog += 'Not tagging the original: its existing tags could not be read, and tagging would remove them.\n';
+      return;
+    }
+    if (fs.existsSync(tmpTagFile)) {
       const strip = new RegExp('<Simple>\\s*<Name>(' + tagName + '|' + reasonTagName + ')</Name>[\\s\\S]*?</Simple>\\s*', 'g');
       const blocks = fs.readFileSync(tmpTagFile, 'utf8').match(/<Tag>[\s\S]*?<\/Tag>/g) || [];
-      kept = blocks.filter((t) => !/UID>/.test(t)).map((t) => t.replace(strip, '')).filter((t) => /<Simple>/.test(t)).join('\n');
+      kept = blocks.filter((t) => !/<TrackUID>/.test(t)).map((t) => t.replace(strip, '')).filter((t) => /<Simple>/.test(t)).join('\n');
     }
     const esc = String(reason).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE Tags SYSTEM "matroskatags.dtd">\n<Tags>\n' + kept + '\n  <Tag>\n    <Simple>\n      <Name>' + tagName + '</Name>\n      <String>1</String>\n    </Simple>\n    <Simple>\n      <Name>' + reasonTagName + '</Name>\n      <String>' + esc + '</String>\n    </Simple>\n  </Tag>\n</Tags>\n';

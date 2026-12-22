@@ -132,6 +132,8 @@ const plugin = (file, librarySettings, inputs, otherArguments) => {
         if (hdrProbe.status !== 0 || typeof hdrProbe.stdout !== 'string') {
           hdr10PlusKnown = false;
         } else {
+          // ffprobe can exit without an error code even if it could not decode any frame
+          hdr10PlusKnown = (JSON.parse(hdrProbe.stdout).frames || []).length > 0;
           hasHdr10Plus = /SMPTE ?2094-40/i.test(hdrProbe.stdout);
         }
       } catch (err) {

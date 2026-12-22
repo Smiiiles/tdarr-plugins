@@ -123,10 +123,15 @@ var tagOriginal = function (args, filePath, reason) {
     var kept = '';
     var mkvextract = (args.mkvpropeditPath || 'mkvpropedit').replace(/mkvpropedit(\.exe)?$/i, 'mkvextract$1');
     var ex = spawnSync(mkvextract, [filePath, 'tags', tagFile]);
-    if (ex.status === 0 && fs.existsSync(tagFile)) {
+    // mkvextract exits with 1 on warnings and writes no file when there are no tags
+    if (ex.status !== 0 && ex.status !== 1) {
+        args.jobLog('Not tagging the original: its existing tags could not be read, and tagging would remove them.\n');
+        return;
+    }
+    if (fs.existsSync(tagFile)) {
         var strip_1 = /<Simple>\s*<Name>(TDARR_SIZE_FAIL|TDARR_SIZE_FAIL_REASON)<\/Name>[\s\S]*?<\/Simple>\s*/g;
         var blocks = fs.readFileSync(tagFile, 'utf8').match(/<Tag>[\s\S]*?<\/Tag>/g) || [];
-        kept = blocks.filter(function (t) { return !/UID>/.test(t); }).map(function (t) { return t.replace(strip_1, ''); })
+        kept = blocks.filter(function (t) { return !/<TrackUID>/.test(t); }).map(function (t) { return t.replace(strip_1, ''); })
             .filter(function (t) { return /<Simple>/.test(t); }).join('\n');
     }
     var xml = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE Tags SYSTEM "matroskatags.dtd">\n<Tags>\n'

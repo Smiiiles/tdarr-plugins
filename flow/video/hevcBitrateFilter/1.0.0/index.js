@@ -178,14 +178,22 @@ var encoderCodec = function (encoder) {
         return 'av1';
     return '';
 };
-var probeHdr10Plus = function (args, filePath) {
+var probeHdr10Plus = function (args, filePath, videoIndex) {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     var spawnSync = require('child_process').spawnSync;
     var ffprobe = (args.ffmpegPath || 'ffmpeg').replace(/ffmpeg(\.exe)?$/i, 'ffprobe$1');
-    var res = spawnSync(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%+#48', '-show_frames',
+    var res = spawnSync(ffprobe, ['-v', 'error', '-select_streams', "v:".concat(videoIndex), '-read_intervals', '%+#48', '-show_frames',
         '-show_entries', 'frame=side_data_list', '-of', 'json', filePath], { maxBuffer: 64 * 1024 * 1024, encoding: 'utf8' });
     if (res.status !== 0 || typeof res.stdout !== 'string')
         return null;
+    // ffprobe can exit without an error code even if it could not decode any frame
+    try {
+        if (!(JSON.parse(res.stdout).frames.length > 0))
+            return null;
+    }
+    catch (err) {
+        return null;
+    }
     return /SMPTE ?2094-40/i.test(res.stdout);
 };
 var plugin = function (args) {
@@ -227,8 +235,11 @@ var plugin = function (args) {
     }
     if (inputs.keepDolbyVision === true && dv)
         return keep("Dolby Vision profile ".concat(dv.dv_profile));
+    if (inputs.keepDolbyVision === true && ['dvhe', 'dvh1', 'dvav', 'dva1', 'dav1'].includes(video.codec_tag_string)) {
+        return keep('Dolby Vision codec tag');
+    }
     if (inputs.keepHdr10Plus === true && isPqOrHlg) {
-        var hdr10Plus = probeHdr10Plus(args, file._id);
+        var hdr10Plus = probeHdr10Plus(args, file._id, streams.filter(function (s) { return s.codec_type === 'video'; }).indexOf(video));
         if (hdr10Plus === null)
             return keep('PQ/HLG source and the HDR10+ check failed');
         if (hdr10Plus)

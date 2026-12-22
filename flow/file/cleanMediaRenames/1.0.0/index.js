@@ -51,7 +51,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.plugin = exports.details = exports.buildCleanName = void 0;
+var fs_1 = require("fs");
 var fileMoveOrCopy_1 = __importDefault(require("../../../../FlowHelpers/1.0.0/fileMoveOrCopy"));
+var fileUtils_1 = require("../../../../FlowHelpers/1.0.0/fileUtils");
 /* eslint no-plusplus: ["error", { "allowForLoopAfterthoughts": true }] */
 /* eslint-disable no-template-curly-in-string */
 var details = function () { return ({
@@ -71,7 +73,7 @@ var details = function () { return ({
             label: 'Filename Template',
             name: 'template',
             type: 'string',
-            defaultValue: '${title} (${year}) [${version}] (${notes}) '
+            defaultValue: '${title} (${year}) {${edition}} [${version}] (${notes}) '
                 + '(${audioLanguages} ${sourceResolution} ${repack} ${hdr} ${videoCodec} ${audioCodec} - ${releaseGroup})',
             inputUI: {
                 type: 'text',
@@ -82,7 +84,7 @@ var details = function () { return ({
             label: 'Primary Languages',
             name: 'primaryLanguages',
             type: 'string',
-            defaultValue: 'eng,swe',
+            defaultValue: 'eng',
             inputUI: {
                 type: 'text',
             },
@@ -162,11 +164,12 @@ var details = function () { return ({
             label: 'Rescan After Rename',
             name: 'rescan',
             type: 'boolean',
-            defaultValue: 'true',
+            defaultValue: 'false',
             inputUI: {
                 type: 'switch',
             },
-            tooltip: 'Tell Sonarr/Radarr to rescan the series or movie after renaming.',
+            tooltip: 'Tell Sonarr/Radarr to rescan the series or movie after renaming.'
+                + ' Off by default; you can also use Notify Radarr or Sonarr after this plugin.',
         },
         {
             label: 'Dry Run',
@@ -187,13 +190,34 @@ var details = function () { return ({
     ],
 }); };
 exports.details = details;
-var TECH_IN_PARENS = 'WEB|Bluray|Remux|HDTV|PDTV|DVD|SDTV|HEVC|H\\.264|H\\.265|x26[45]|AV1|HDR|DDP|AC3|DTS'
-    + '|TrueHD|FLAC|Opus|\\d{3,4}p';
-var TECH_TOKEN_RE = new RegExp('^(?:\\d{3,4}p|4k|8k|hevc|h\\.?26[45]|avc|x26[45]|av1|vp9|vp8|webdl|web-?dl|webrip'
-    + '|web-?rip|web|bluray|blu-?ray|bdrip|bdremux|bd|remux|hdtv|pdtv|sdtv|dvd|hdcam|opus|flac'
-    + '|dts(?:-?hd)?(?:-?ma|-?hra)?|dts:x|truehd|atmos|ac3|eac3|ddp\\d?(?:\\.\\d)?|dd\\+?|aac|mp3|pcm|alac'
-    + '|hdr10\\+?|hdr|dv|hlg|multi-?audio|dual-?audio|multi|dual|uhd|hybrid|repack|proper|real|rerip)$', 'i');
-var isTechToken = function (str) { return TECH_TOKEN_RE.test((str || '').trim()); };
+// Words that only appear in the technical part of a release name: resolution, source and video codec.
+var TECH_WORDS = '\\d{3,4}p|UHD|Blu-?Ray|BDRip|BRRip|BD|Remux|WEB-?DL|WEB-?Rip|WEB|HDTV|PDTV|SDTV|DVD\\w*|HDCAM'
+    + '|x26[45]|H\\.?26[45]|HEVC|AVC|AV1';
+var isTechWord = function (word) { return new RegExp("^(?:".concat(TECH_WORDS, ")$"), 'i').test(word.trim()); };
+var hasTechWord = function (text) { return new RegExp("(?:^|[^A-Za-z0-9])(?:".concat(TECH_WORDS, ")(?![A-Za-z0-9])"), 'i')
+    .test(text); };
+// Tags scene names put between the title and the technical part, for example "Title.2020.REPACK.MULTi.1080p".
+var TAG_WORD = new RegExp('\\s+(?:REPACK\\d?|PROPER|REAL|RERIP|iNTERNAL|v[2-9]|MULTi|DUAL|Dual-?Audio|Multi-?Audio'
+    + '|DL|MSubs?|Multi-?Subs?|HDR10\\+?|HDR|DV|HLG|10bit|Hi10P?|AMZN|DSNP|NF|CR|MAX|HULU|ATVP|iT'
+    + '|Rus|Eng|Ger|Fre|Spa|Ita|Por|Jpn|Chi|Kor|Ara|Pol|Dut|Swe|Nor|Dan|Fin|Tur|Heb|Hin|Vie|Tha)$', 'i');
+// Each source: how to find it in the technical part and the name to use.
+var SOURCES = [
+    [/remux/i, 'Remux'],
+    [/blu-?ray|bdrip|brrip|\bbd\b/i, 'Bluray'],
+    [/web-?dl/i, 'WEBDL'],
+    [/web-?rip/i, 'WEBRip'],
+    [/\bweb\b/i, 'WEB'],
+    [/hdtv/i, 'HDTV'],
+    [/pdtv/i, 'PDTV'],
+    [/dvd/i, 'DVD'],
+    [/sdtv/i, 'SDTV'],
+    [/hdcam/i, 'HDCAM'],
+];
+var EDITION = new RegExp('\\b(Extended\\s+(?:Cut|Edition)|Director(?:\'?s)?\\s+Cut|Theatrical(?:\\s+Cut)?|Unrated'
+    + '|Uncut|Special\\s+Edition|Ultimate\\s+Edition|Redux)\\b', 'i');
+// Between the title and the year only an edition in brackets counts, "Movie (Extended) (2020)". Without brackets it
+// can be part of the title.
+var BRACKETED_EDITION = new RegExp("\\s*[([{]\\s*(".concat(EDITION.source, "|Extended)\\s*[)\\]}]\\s*$"), 'i');
 var CODEC_GENERIC = { hevc: 'HEVC', h264: 'H.264', av1: 'AV1' };
 var CODEC_FAMILY = {
     x265: 'hevc', 'H.265': 'hevc', HEVC: 'hevc', x264: 'h264', 'H.264': 'h264', AV1: 'av1',
@@ -206,143 +230,127 @@ var findCodecToken = function (s) {
     return m ? (CODEC_NORM[m[1].toLowerCase().replace(/[ ._]/g, '')] || null) : null;
 };
 var losslessCodecs = ['flac', 'alac', 'truehd', 'mlp', 'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_bluray'];
-var stripTechTags = function (s) { return s
-    .replace(/\b(BDRip|BDRemux|BluRay|Blu-Ray|Bluray|WEB-DL|WEBDL|WEBRip|WEB-Rip|HDTV|PDTV|SDTV|HDCAM|DVD)\b/gi, '')
-    .replace(/\b(AMZN|DSNP|NF|CR|UHD|Hybrid|REMUX)\b/gi, '')
-    .replace(/\biT\b/g, '')
-    .replace(/\bWEB[-]?\b/gi, '')
-    .replace(/\b(H\.264|x264|AVC|H\.265|x265|HEVC|AV1)\b/gi, '')
-    .replace(/\b(TrueHD|DTS-HD MA|DTS-HD HRA|DTS-HD|DTS:X|Atmos)\b/gi, '')
-    .replace(/\b(EAC3|AC3|FLAC|AAC|MP3)\b/gi, '')
-    .replace(/\bOpus(\s+\d[\d.]*ch)?\b/gi, '')
-    .replace(/\bDDP(\s*\d[\d.]*)?/gi, '')
-    .replace(/\bHDR10\+?\b/gi, '')
-    .replace(/\bHDR\b/gi, '')
-    .replace(/\bDolby\s*Vision\b/gi, '')
-    .replace(/(?<![a-zA-Z])DV(?![a-zA-Z])/g, '')
-    .replace(/\bHLG\b/gi, '')
-    .replace(/\b\d{3,4}p\b/gi, '')
-    .replace(/\b\d+[\s.]\d+\b/gi, '')
-    .replace(/\b\d+ch\b/gi, '')
-    .replace(/\d+x\d+/gi, '')
-    .replace(/,?\s*Dual[-\s]*Audio\b/gi, '')
-    .replace(/,?\s*Multi[-\s]*Audio\b/gi, '')
-    .replace(/,?\s*(?:Multi-?Subs?|MSubs?)/gi, '')
-    .replace(/,?\s*Multiple Subtitle/gi, '')
-    .replace(/\s*\+\s*/g, ' ')
-    .trim()
-    .replace(/^[,\-\s]+|[,\-\s]+$/g, '')
+// Scene names use dots or underscores instead of spaces. Dots in "H.264" and "5.1" are kept.
+var undot = function (name) { return name
+    .replace(/([HhXx])\.(26[45])/g, '$1@@$2')
+    .replace(/(?<!\d)(\d)\.(\d)(?!\d)/g, '$1@@$2')
+    .replace(/[._]/g, ' ')
+    .replace(/@@/g, '.')
+    .replace(/\s+/g, ' ')
     .trim(); };
-var removeTokens = function (input) {
-    var name = input;
-    var patterns = [
-        [/\b(Rus|Eng|Ger|Fre|Spa|Ita|Por|Jpn|Chi|Kor|Ara|Pol|Dut|Swe|Nor|Dan|Fin|Tur|Heb|Hin|Vie|Tha)\b/g, ''],
-        [/\b(TV-MA|TV-14|TV-PG|TV-G|TV-Y7|TV-Y|MA15\+|R18\+|M15\+|NC-17|PG-13|MA)\b/g, ''],
-        [/\bH\.?264\b/gi, ''], [/\bH\s264\b/gi, ''], [/\bx264\b/gi, ''], [/\bAVC\b/gi, ''],
-        [/\bH\.?265\b/gi, ''], [/\bH\s265\b/gi, ''], [/\bx265\b/gi, ''], [/\bHEVC\b/gi, ''], [/\bAV1\b/gi, ''],
-        [/\bHi10P?\b/gi, ''], [/\b10bit\b/gi, ''], [/\b[248]K\b/gi, ''],
-        [/\b(WEB-DL|WEBDL|WEBRip|WEB-Rip|WEB|BluRay|Blu-Ray|Bluray|BDRip|BDRemux|BD)[-\s]?(?=\d{3,4}p)/gi, ''],
-        [new RegExp('\\b(AMZN|DSNP|NF|CR|WEB-DL|WEBDL|WEBRip|WEB-Rip|BluRay|Blu-Ray|Bluray|BDRemux|BD[-\\s]?Remux'
-                + '|BluRay[-\\s]?Remux|REMUX|BDRip|BD|UHD|Hybrid|HDTV|PDTV|DVD|SDTV|HDCAM)\\b', 'gi'), ''],
-        [/\biT\b/g, ''], [/(?<![a-zA-Z])WEB(?![-a-zA-Z])/g, ''], [/\b(?:REPACK|PROPER|RERIP)\d?\b/g, ''],
-        [/\bREAL\b/g, ''], [/\bDDPA\b/gi, ''], [/(?<![a-zA-Z])MAX(?![a-zA-Z])/g, ''],
-        [/(?<![SE]\d)\bv[2-9]\b(?!\d)/gi, ''], [/(S\d{2}E\d{2,4}(?:[-+]E\d{2,4})?)v\d+/gi, '$1'],
-        [/\bVOSTFR\b/gi, ''], [/\bVOSTA\b/gi, ''], [/\bVOSTDE\b/gi, ''], [/\bVOSTES\b/gi, ''], [/\bVFF\b/g, ''],
-        [/(?<![a-zA-Z])VF(?![a-zA-Z])/g, ''], [/\bMSubs?\b/gi, ''], [/\bMulti-?Subs?\b/gi, ''],
-        [/\bDTS[-\s]?HD[-\s]?MA\b/gi, ''], [/\bDTS[-\s]?HD[-\s]?HRA\b/gi, ''], [/\bDTS[-\s]?HD\b/gi, ''],
-        [/\bDTS:X\b/gi, ''], [/\bDTS\b/gi, ''], [/\bTrueHD\b/gi, ''], [/\bAtmos\b/gi, ''],
-        [/\bDDP\s*5[\s.]?1\b/gi, ''], [/\bDDP\s*2[\s.]?0\b/gi, ''], [/\bDDP\b/gi, ''], [/\bDD\+\b/gi, ''],
-        [/\bDD\s*5[\s.]?1\b/gi, ''], [/\bDD\s*7[\s.]?1\b/gi, ''], [/\bDD\s*2[\s.]?0\b/gi, ''], [/\bDD\b/gi, ''],
-        [/\bEAC3\b/gi, ''], [/\bAC3\s*5[\s.]?1\b/gi, ''], [/\bAC3\s*2[\s.]?0\b/gi, ''], [/\bAC3\b/gi, ''],
-        [/\bAAC\s*2[\s.]?0\b/gi, ''], [/\bAAC\b/gi, ''], [/\bFLAC\s*2[\s.]?0\b/gi, ''], [/\bFLAC\b/gi, ''],
-        [/\bOpus\s*2[\s.]?0\b/gi, ''], [/\bOpus\b/gi, ''], [/\bMP3\b/gi, ''],
-        [/\b5[\s.]1\b/gi, ''], [/\b7[\s.]1\b/gi, ''], [/\b2[\s.]0\b/gi, ''],
-        [/\bDual-?Audio\b/gi, ''], [/\bDUAL(?!-Audio)\b/gi, ''], [/\bMulti-?Audio\b/gi, ''], [/\bMULTi\b/gi, ''],
-        [/\bHDR10\+\b/gi, ''], [/\bHDR10\b/gi, ''], [/\bHDR\b/gi, ''], [/\bDolby\s*Vision\b/gi, ''],
-        [/(?<![a-zA-Z])DV(?![a-zA-Z])/g, ''], [/\bHLG\b/gi, ''],
-        [/\(\s*[-\s]*\)/g, ''],
-    ];
-    patterns.forEach(function (_a) {
-        var re = _a[0], replacement = _a[1];
-        name = name.replace(re, replacement);
-    });
-    return name.trim();
+// "Show.Name.S01E02" and "Alien.1979.1080p" have few dots, but an episode code or a tech word gives them away
+var isDotted = function (name) { return !/\s/.test(name) && /[._]/.test(name) && ((name.match(/[._]/g) || []).length >= 3 || /S\d{2}E\d{2}/i.test(name) || hasTechWord(name)); };
+var isGroup = function (group) { return group.length >= 2 && !isTechWord(group)
+    && !/^(sonarr|radarr|lidarr|readarr)$/i.test(group); };
+// Splits a filename (without extension) into the title, the technical part and the release group.
+// "Show - S01E02 - Title (WEBDL-1080p H.264 - GROUP)", "Show - S01E02 - Title [WEBDL-1080p][x264]-GROUP" and
+// "Show.S01E02.Title.1080p.WEB-DL.x264-GROUP" all give the title "Show - S01E02 - Title" or "Show S01E02 Title".
+var splitName = function (fileName) {
+    var name = fileName;
+    var group = '';
+    // "[Group] Show - 01 (1080p) [ABCD1234]", but not "[Title] (2020)"
+    var leading = name.match(/^\[([^\]]+)\]\s*(?!\(\d{4})/);
+    if (leading) {
+        if (isGroup(leading[1].trim()) && !hasTechWord(leading[1]))
+            group = leading[1].trim();
+        name = name.slice(leading[0].length);
+    }
+    name = name.replace(/\s*\[[A-F0-9]{8}\]\s*$/i, '');
+    if (isDotted(name))
+        name = undot(name);
+    // The technical part starts at the first bracket with a tech word in it, or else at the first tech word.
+    var techStart = -1;
+    var bracketRe = /[([][^()[\]]*[)\]]/g;
+    var bracket = bracketRe.exec(name);
+    while (bracket && techStart === -1) {
+        if (hasTechWord(bracket[0]))
+            techStart = bracket.index;
+        bracket = bracketRe.exec(name);
+    }
+    if (techStart === -1) {
+        var firstTech = name.match(new RegExp("\\s(?:".concat(TECH_WORDS, ")(?![A-Za-z0-9])"), 'i'));
+        if (firstTech)
+            techStart = firstTech.index;
+    }
+    var title = (techStart > 0 ? name.slice(0, techStart) : name).trim();
+    var tech = techStart > 0 ? name.slice(techStart).trim() : '';
+    // Scene tags right before the technical part belong to it.
+    var tag = title.match(TAG_WORD);
+    while (tag && techStart > 0) {
+        tech = "".concat(tag[0].trim(), " ").concat(tech);
+        title = title.slice(0, tag.index).trim();
+        tag = title.match(TAG_WORD);
+    }
+    // Release group: after the last " - " inside the bracket, as "-GROUP" at the very end, or as " -GROUP" stuck to
+    // the end of the title. Avoid splitting hyphenated audio tags like "DTS-X-GRP" into group "X-GRP".
+    var techForGroup = tech.replace(/\bDTS-(?:X|HD(?:-(?:MA|HRA))?)\b/gi, function (m) { return m.replace(/-/g, ' '); });
+    var inBracket = tech.match(/ - ([^()[\]]+)[)\]]/);
+    var trailing = techForGroup.match(/-([A-Za-z0-9][\w.-]*)$/);
+    var stuck = title.match(/\s-([^\s()-][^()]*)$/);
+    if (inBracket) {
+        var candidate = inBracket[1].trim().replace(new RegExp("^(?:(?:".concat(TECH_WORDS, ")-)+"), 'i'), '');
+        if (isGroup(candidate))
+            group = candidate;
+        tech = tech.replace(inBracket[0], ')');
+    }
+    else if (trailing && isGroup(trailing[1])) {
+        group = trailing[1];
+        tech = tech.slice(0, trailing.index);
+    }
+    else if (stuck && isGroup(stuck[1].trim()) && techStart > 0) {
+        group = stuck[1].trim();
+        title = title.slice(0, stuck.index).trim();
+    }
+    return { title: title, tech: tech, group: group };
 };
-var fillTemplate = function (template, values) {
+// Characters some filesystems don't allow are left out, unless the current name already has them, "Title:sub"
+var fillTemplate = function (template, values, currentName) {
     var out = template.replace(/\$\{(\w+)\}/g, function (match, key) { return (key in values ? values[key] : match); });
     var previous = '';
     while (previous !== out) {
         previous = out;
         out = out
             .replace(/\s+/g, ' ')
-            .replace(/([([])\s+/g, '$1')
-            .replace(/\s+([)\]])/g, '$1')
-            .replace(/\s*-\s*([)\]])/g, '$1')
-            .replace(/\(\s*\)|\[\s*\]/g, '');
+            .replace(/([([{])\s+/g, '$1')
+            .replace(/\s+([)\]}])/g, '$1')
+            .replace(/\s*-\s*([)\]}])/g, '$1')
+            .replace(/\(\s*\)|\[\s*\]|\{\s*\}/g, '');
     }
-    return out.trim();
+    return out.replace(/[<>:"/\\|?*]/g, function (char) { return (currentName.includes(char) ? char : ''); }).replace(/\s+/g, ' ').trim();
 };
 var buildCleanName = function (fileObj, opts) {
     var fileNameOld = fileObj._id;
     var base = fileNameOld.split('/').pop() || '';
     var ext = base.includes('.') ? base.slice(base.lastIndexOf('.')) : '';
-    var name = base.slice(0, base.length - ext.length);
-    // Scene-style names (Show.Name.S01E02.1080p.WEB-DL.DDP5.1.H.264-GROUP) use dots or underscores instead of spaces.
-    // They are rewritten into the Sonarr/Radarr style the rest of the parser expects:
-    // "Show Name S01E02 Episode Title (1080p WEB-DL DDP5.1 H.264 - GROUP)".
-    if (!/\s/.test(name) && (name.match(/[._]/g) || []).length >= 3) {
-        name = name
-            .replace(/(?<![A-Za-z0-9])([HhXx])\.(26[45])(?![0-9])/g, '$1\u0001$2')
-            .replace(/(\d)\.(\d)(?!\d)/g, '$1\u0001$2')
-            .replace(/[._]/g, ' ')
-            .split('\u0001')
-            .join('.')
-            .replace(/\s+/g, ' ')
-            .trim();
-        var sceneGroup = '';
-        var sceneGroupMatch = name.match(/-([A-Za-z0-9]+)$/);
-        if (sceneGroupMatch && !isTechToken(sceneGroupMatch[1])) {
-            sceneGroup = sceneGroupMatch[1];
-            name = name.slice(0, name.length - sceneGroupMatch[0].length);
-        }
-        var techStart = name.search(new RegExp('\\s(?=(?:\\d{3,4}p|UHD|BluRay|Blu-Ray|BDRip|BRRip|REMUX|WEB-DL|WEBDL'
-            + '|WEBRip|WEB|HDTV|DVDRip|x26[45]|H\\.26[45]|HEVC|AVC)(?![A-Za-z0-9]))', 'i'));
-        if (techStart > 0) {
-            var prefix = name.slice(0, techStart)
-                .replace(/^(.+\S)\s((?:19|20)\d{2})(?=\s|$)(?!.*\s(?:19|20)\d{2}(?:\s|$))/, '$1 ($2)');
-            var tech = name.slice(techStart).trim();
-            name = "".concat(prefix, " (").concat(tech).concat(sceneGroup ? " - ".concat(sceneGroup) : '', ")");
-        }
-    }
-    var revTechRe = new RegExp("\\(([^()]*(?:".concat(TECH_IN_PARENS, ")[^()]*)\\)\\s*$"), 'i');
-    var revParen = (name.match(revTechRe) || [])[1] || '';
-    var revOutside = revParen ? name.replace(revTechRe, '') : name;
-    var repackMatch = revParen.match(/\b(?:REPACK|PROPER|RERIP)(\d)?\b/i)
-        || revOutside.match(/\b(?:REPACK|PROPER|RERIP)(\d)?\b/);
+    var stem = base.slice(0, base.length - ext.length);
+    var parts = splitName(stem);
+    var tech = parts.tech;
+    var name = parts.title;
+    var repackMatch = tech.match(/\b(?:REPACK|PROPER|RERIP)(\d)?\b/i);
     var repackNum = 0;
-    if (repackMatch) {
+    if (repackMatch)
         repackNum = repackMatch[1] ? parseInt(repackMatch[1], 10) : 1;
-    }
-    if (!repackNum && (/\bREAL\b/i.test(revParen) || /\bREAL\b/.test(revOutside)))
+    else if (/\bREAL\b/.test(tech))
         repackNum = 1;
-    var versionMatch = revParen.match(/\bv([2-9])\b/i)
-        || revOutside.match(/(?:S\d{2}E\d{2,4}|\b\d{2,4})v([2-9])\b/i)
-        || revOutside.match(/(?<![SE]\d)\bv([2-9])\b(?!\d)/);
-    var versionNum = versionMatch ? parseInt(versionMatch[1], 10) : 0;
-    var versionTag = versionNum ? "v".concat(versionNum) : '';
     var repackTag = '';
     if (repackNum > 1)
         repackTag = "REPACK".concat(repackNum);
     else if (repackNum)
         repackTag = 'REPACK';
-    var isBracketedMovieTitle = /^\[[^\]]+\](?!\s)/.test(name) && /\(\d{4}(?:-\d{4})?\)/.test(name);
+    // "v2" in the technical part, or stuck to the episode number: "S01E02v2", "- 05v2"
+    var versionMatch = tech.match(/\bv([2-9])\b/i) || name.match(/(?:S\d{2}E\d{2,4}|\b\d{2,4})v([2-9])\b/i);
+    var versionTag = versionMatch ? "v".concat(versionMatch[1]) : '';
+    name = name.replace(/(S\d{2}E\d{2,4}(?:[-+]?E\d{2,4})*|\b\d{2,4})v[2-9]\b/gi, '$1');
     var rawStreams = (fileObj.ffProbeData && fileObj.ffProbeData.streams) || [];
     var streams = Array.isArray(rawStreams) ? rawStreams : Object.values(rawStreams);
     var videoCodecs = ['hevc', 'h264', 'av1', 'vp9', 'vp8', 'mpeg2video', 'mpeg4'];
     var audioCodecs = ['eac3', 'ac3', 'aac', 'truehd', 'dts', 'flac', 'opus', 'mp3', 'alac', 'vorbis'];
     var codecOf = function (s) { return String(s.codec_name || '').toLowerCase(); };
-    var videoStream = streams.find(function (s) { return s.codec_type === 'video'
-        || (videoCodecs.includes(codecOf(s)) && codecOf(s) !== 'mjpeg'); });
+    var videoStream = streams.find(function (s) {
+        var _a;
+        return (s.codec_type === 'video' && Number((_a = s.disposition) === null || _a === void 0 ? void 0 : _a.attached_pic) !== 1)
+            || (videoCodecs.includes(codecOf(s)) && codecOf(s) !== 'mjpeg');
+    });
     var allAudioStreams = streams.filter(function (s) { return s.codec_type === 'audio' || audioCodecs.includes(codecOf(s)); });
     var audioStream = null;
     if (allAudioStreams.length > 0) {
@@ -371,11 +379,11 @@ var buildCleanName = function (fileObj, opts) {
             codecFamily = 'h264';
     }
     if (!codecFamily) {
-        if (/\bHEVC\b|\b[xh]\.?265\b/i.test(name))
+        if (/\bHEVC\b|\b[xh]\.?265\b/i.test(stem))
             codecFamily = 'hevc';
-        else if (/\bAV1\b/i.test(name))
+        else if (/\bAV1\b/i.test(stem))
             codecFamily = 'av1';
-        else if (/\b[xh]\.?264\b|\bAVC\b/i.test(name))
+        else if (/\b[xh]\.?264\b|\bAVC\b/i.test(stem))
             codecFamily = 'h264';
     }
     var videoCodecTag = '';
@@ -401,14 +409,13 @@ var buildCleanName = function (fileObj, opts) {
     var hdrTag = '';
     if (videoStream) {
         var transfer = String(videoStream.color_transfer || '').toLowerCase();
-        var primaries = String(videoStream.color_primaries || '').toLowerCase();
         var sideDataList_1 = Array.isArray(videoStream.side_data_list) ? videoStream.side_data_list : [];
         var sideHas = function (text) { return sideDataList_1
             .some(function (s) { return String(s.side_data_type || '').toLowerCase().includes(text); }); };
         var hasDV = sideHas('dovi') || sideHas('dolby') || /\bDV\b/.test(fileNameOld)
             || probeBlob.includes('dovi') || probeBlob.includes('dolby vision');
         var hasHDR10Plus = sideHas('hdr10+ dynamic metadata');
-        var hasHDR10 = transfer === 'smpte2084' || primaries === 'bt2020'
+        var hasHDR10 = transfer === 'smpte2084'
             || (!!fileObj.mediaInfo && JSON.stringify(fileObj.mediaInfo).includes('HDR10'));
         var hasHLG = transfer === 'arib-std-b67';
         if (hasDV && hasHDR10Plus)
@@ -425,21 +432,21 @@ var buildCleanName = function (fileObj, opts) {
             hdrTag = 'HLG';
     }
     if (!hdrTag) {
-        if (/\bHDR10\+\b/i.test(name))
+        if (/\bHDR10\+\b/i.test(stem))
             hdrTag = 'HDR10+';
-        else if (/\bHDR10\s+DV\b|\bDV\s+HDR10\b/i.test(name))
+        else if (/\bHDR10\s+DV\b|\bDV\s+HDR10\b/i.test(stem))
             hdrTag = 'HDR10 DV';
-        else if (/\bHDR10\+\s+DV\b|\bDV\s+HDR10\+\b/i.test(name))
+        else if (/\bHDR10\+\s+DV\b|\bDV\s+HDR10\+\b/i.test(stem))
             hdrTag = 'HDR10+ DV';
-        else if (/\bHDR10\b/i.test(name))
+        else if (/\bHDR10\b/i.test(stem))
             hdrTag = 'HDR10';
-        else if (/\bDolby\s*Vision\b/i.test(name))
+        else if (/\bDolby\s*Vision\b/i.test(stem))
             hdrTag = 'DV';
-        else if (/(?<![a-zA-Z])DV(?![a-zA-Z])/.test(name))
+        else if (/(?<![a-zA-Z])DV(?![a-zA-Z])/.test(stem))
             hdrTag = 'DV';
-        else if (/\bHLG\b/i.test(name))
+        else if (/\bHLG\b/i.test(stem))
             hdrTag = 'HLG';
-        else if (/\bHDR\b/i.test(name))
+        else if (/\bHDR\b/i.test(stem))
             hdrTag = 'HDR';
     }
     var audioTag = '';
@@ -462,7 +469,7 @@ var buildCleanName = function (fileObj, opts) {
                 codecLabel = 'TrueHD';
             else if (codec === 'dts') {
                 if (isDtsX)
-                    codecLabel = 'DTS:X';
+                    codecLabel = 'DTS-X';
                 else if (profile.includes('dts-hd ma'))
                     codecLabel = 'DTS-HD MA';
                 else if (profile.includes('dts-hd hra'))
@@ -485,8 +492,8 @@ var buildCleanName = function (fileObj, opts) {
                 channelLabel = '5.1';
             else if (channels === 2)
                 channelLabel = '2.0';
-            if (codecLabel === 'DTS:X')
-                audioTag = channels >= 6 ? "DTS:X ".concat(channelLabel) : 'DTS:X';
+            if (codecLabel === 'DTS-X')
+                audioTag = channels >= 6 ? "DTS-X ".concat(channelLabel) : 'DTS-X';
             else if (isLossless)
                 audioTag = channels >= 6 ? "".concat(codecLabel, " ").concat(channelLabel) : codecLabel;
             else
@@ -495,133 +502,87 @@ var buildCleanName = function (fileObj, opts) {
                 audioTag = "".concat(audioTag, " Atmos");
         }
     }
-    var releaseGroupTag = '';
-    var sourceTag = '';
-    if (/\b(BDRemux|BD[-\s]?Remux|BluRay[-\s]?Remux|Remux)\b/i.test(name))
-        sourceTag = 'Remux';
-    else if (/\b(BDRip|BluRay|Blu-Ray|Bluray)\b|\bBD(?=[-\s]?\d{3,4}p)/i.test(name))
-        sourceTag = 'Bluray';
-    else if (/\b(WEB-DL|WEBDL)\b/i.test(name))
-        sourceTag = 'WEBDL';
-    else if (/\b(WEBRip|WEB-Rip)\b/i.test(name))
-        sourceTag = 'WEBRip';
-    else if (/\bWEB\b/i.test(name))
-        sourceTag = 'WEB';
-    else if (/\bHDTV\b/i.test(name))
-        sourceTag = 'HDTV';
-    else if (/\bPDTV\b/i.test(name))
-        sourceTag = 'PDTV';
-    else if (/\bDVD\b/i.test(name))
-        sourceTag = 'DVD';
-    else if (/\bSDTV\b/i.test(name))
-        sourceTag = 'SDTV';
-    else if (/\bHDCAM\b/i.test(name))
-        sourceTag = 'HDCAM';
+    var found = SOURCES.find(function (_a) {
+        var re = _a[0];
+        return re.test(tech);
+    });
+    var sourceTag = found ? found[1] : '';
+    // Split year first so edition words inside the main title (e.g. "Uncut Gems") are never stripped.
     var year = '';
-    var yearMatch = name.match(/\((\d{4}(?:-\d{4})?)\)/);
-    if (yearMatch) {
+    var afterYear = '';
+    var parenYear = name.match(/\((\d{4}(?:-\d{4})?)\)/);
+    // Without parentheses only at the end or before an edition, so "Desert Run 2099 - S01E03 - Title" keeps its number
+    var bareYearRe = new RegExp("\\s((?:19|20)\\d{2})(?=$|\\s+(?:".concat(EDITION.source, "|Extended$))"), 'gi');
+    var bareYear = null;
+    var nextYear = bareYearRe.exec(name);
+    while (nextYear) {
+        bareYear = nextYear;
+        nextYear = bareYearRe.exec(name);
+    }
+    var yearMatch = parenYear || bareYear;
+    if (yearMatch && yearMatch.index !== undefined) {
         year = yearMatch[1];
-        name = name.replace(yearMatch[0], '').trim();
+        var beforeYear = name.slice(0, yearMatch.index).trim();
+        afterYear = name.slice(yearMatch.index + yearMatch[0].length).trim();
+        // Move an edition from before the year to after it, where the other names have it
+        var preYearEdition = beforeYear.match(BRACKETED_EDITION);
+        if (preYearEdition && preYearEdition.index) {
+            beforeYear = beforeYear.slice(0, preYearEdition.index);
+            afterYear = "(".concat(preYearEdition[1], ") ").concat(afterYear).trim();
+        }
+        name = beforeYear;
     }
-    var editionPattern = new RegExp('\\b(Extended\\s+Cut|Director(?:\'?s)?\\s+Cut|Theatrical(?:\\s+Cut)?|Unrated'
-        + '|Uncut|Special\\s+Edition|Ultimate\\s+Edition|Redux)\\b', 'gi');
+    var templateUsesEdition = opts.template.includes('${edition}');
     var editionTag = '';
-    var editionMatch = name.match(editionPattern);
-    if (editionMatch) {
-        editionTag = editionMatch[0].replace(/\s+/g, ' ').trim();
-        name = name.replace(editionPattern, '').trim();
-    }
-    var stuckGroupPattern = new RegExp("\\s-([^\\s()][^()]*?)\\s*(?=\\([^()]*(?:".concat(TECH_IN_PARENS, ")[^()]*\\)\\s*$)"), 'i');
-    var stuckGroupMatch = name.match(stuckGroupPattern);
-    if (stuckGroupMatch) {
-        var candidate = stuckGroupMatch[1].trim();
-        if (candidate.length >= 2 && !isTechToken(candidate) && !/\s{2,}/.test(candidate)) {
-            releaseGroupTag = candidate;
-            name = name.replace(stuckGroupPattern, '').trim();
+    var postYearEdition = afterYear.match(EDITION) || afterYear.match(/(?<=^|[([{]\s*)Extended(?=$|\s*[)\]}])/i);
+    if (postYearEdition) {
+        editionTag = postYearEdition[0].replace(/\s+/g, ' ').trim();
+        if (templateUsesEdition) {
+            var escEdition = postYearEdition[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            afterYear = afterYear.replace(new RegExp("[({\\[]?\\s*".concat(escEdition, "\\s*[)}\\]]?"), 'i'), '').trim();
+        }
+        else if (!opts.template.includes('${notes}')) {
+            // no token to put it in, so keep it as a plain part of the title
+            afterYear = afterYear.replace(/[([{]\s*([^()[\]{}]+?)\s*[)\]}]/, '$1');
         }
     }
-    name = name.replace(new RegExp("\\(([^()]*(?:".concat(TECH_IN_PARENS, ")[^()]*)\\)"), 'gi'), function (match, inner) {
-        var lastSepIdx = inner.lastIndexOf(' - ');
-        if (lastSepIdx !== -1) {
-            var candidate = inner.slice(lastSepIdx + 3).trim();
-            var stuckPrefix = candidate.match(new RegExp('^(\\d{3,4}p|HEVC|H\\.264|H\\.265|x26[45]|AVC|AV1|WEBDL|WEBRip'
-                + '|WEB|BluRay|Bluray|Remux|HDTV|Opus|FLAC|DTS|TrueHD|AC3|EAC3|DDP|AAC)-(.+)$', 'i'));
-            if (stuckPrefix)
-                candidate = stuckPrefix[2];
-            if (candidate.length >= 2 && !isTechToken(candidate) && !/\s{2,}/.test(candidate) && !releaseGroupTag) {
-                releaseGroupTag = candidate;
-            }
-        }
-        return '';
-    }).trim();
-    name = name
-        .replace(/[(]\s*(?:Multi[-\s]?Subs?|MSubs?|Multiple Subtitles?|Dual[-\s]?Audio|Multi[-\s]?Audio)\s*[)]/gi, '')
-        .trim();
+    else {
+        var techEdition = tech.match(EDITION);
+        if (techEdition)
+            editionTag = techEdition[0].replace(/\s+/g, ' ').trim();
+    }
+    if (!editionTag && videoStream) {
+        var embeddedEdition = String((videoStream.tags && videoStream.tags.title) || '').match(EDITION);
+        // the track title can hold the movie title, so "Uncut" is not an edition in "Uncut Gems"
+        var isInTitle = !!embeddedEdition && parts.title.toLowerCase().includes(embeddedEdition[0].toLowerCase());
+        if (embeddedEdition && !isInTitle)
+            editionTag = embeddedEdition[0].replace(/\s+/g, ' ').trim();
+    }
+    if (afterYear)
+        name = "".concat(name, " ").concat(afterYear).trim();
+    // Whatever is left in the last parentheses of the title, like "(Part 2)", goes to ${notes}.
+    var audioOrSubsNote = /\(\s*(?:Multi[-\s]?Subs?|MSubs?|Multiple Subtitles?|(?:Dual|Multi)[-\s]?Audio)\s*\)/gi;
+    name = name.replace(audioOrSubsNote, '').trim();
     var notes = '';
     var parenMatch = name.match(/\(([^()]+)\)\s*$/);
     if (parenMatch) {
-        notes = stripTechTags(parenMatch[1]);
-        name = name.replace(/\(([^()]+)\)\s*$/, '').trim();
+        notes = parenMatch[1].trim();
+        name = name.slice(0, parenMatch.index).trim();
     }
-    if (!editionTag && videoStream) {
-        var rawTitle = String((videoStream.tags && videoStream.tags.title) || '');
-        var embeddedEdition = rawTitle.match(editionPattern);
-        if (embeddedEdition)
-            editionTag = embeddedEdition[0].replace(/\s+/g, ' ').trim();
+    // Episodes: "Show S01E02 Title" becomes "Show - S01E02 - Title", "Episode 2" after the code is dropped.
+    name = name.replace(/(S\d{2}E\d{2,4}(?:[-+]?E\d{2,4})*)[\s-]*Episode\s*\d{1,3}\b\.?/gi, '$1');
+    var episode = name.match(/S(\d{2})\s?E(\d{2,4}(?:[-+]?E\d{2,4})*)/i);
+    if (episode) {
+        var code = "S".concat(episode[1], "E").concat(episode[2]).toUpperCase();
+        var series = name.slice(0, episode.index).replace(/[\s-]+$/, '').trim();
+        var episodeTitle = name.slice(episode.index + episode[0].length).replace(/^[\s-]+/, '').trim();
+        var needsHyphen = episodeTitle !== '' || /\s-\s/.test(series);
+        var seriesSep = needsHyphen ? ' - ' : ' ';
+        name = [series, code].filter(Boolean).join(seriesSep) + (episodeTitle ? " - ".concat(episodeTitle) : '');
+        if (versionTag)
+            name = name.replace(code, "".concat(code).concat(versionTag));
     }
-    name = name.replace(/(S\d{2}E\d{2,4}(?:[-+]E\d{2,4})?)[\s._-]*Episode[\s._]*\d{1,3}\b\.?/gi, '$1');
-    var epTitleSep = '\x00EP_TITLE_SEP\x00';
-    var epSepRegex = /(S\d{2}E\d{2,4}(?:[-+]E\d{2,4})?)[\s-]*(\S)/i;
-    if (epSepRegex.test(name))
-        name = name.replace(epSepRegex, "$1".concat(epTitleSep, "$2"));
-    var leadingBracketMatch = name.match(/^\[([^\]]+)\]\s*/);
-    if (leadingBracketMatch && !isBracketedMovieTitle && !releaseGroupTag
-        && !isTechToken(leadingBracketMatch[1].trim())) {
-        releaseGroupTag = leadingBracketMatch[1].trim();
-    }
-    if (!isBracketedMovieTitle)
-        name = name.replace(/^\[[^\]]+\]\s*/g, '');
-    name = name.replace(/\[[A-F0-9]{6,8}\]/gi, '');
-    var groupName = '[a-zA-Z0-9\\u0400-\\u04FF_.-]+(?: [a-zA-Z0-9\\u0400-\\u04FF_.-]+)*';
-    var techPrefix = '(?:\\d{3,4}p|HEVC|H\\.264|H\\.265|x26[45]|AVC|AV1|WEBDL|WEBRip|WEB|BluRay|Bluray|Remux|HDTV'
-        + '|Opus|FLAC|DTS|TrueHD|AC3|EAC3|DDP|AAC)';
-    var groupChainRegex = new RegExp("(?:".concat(techPrefix, "-)+(").concat(groupName, ")$"), 'i');
-    var releaseGroupMatch = name.match(groupChainRegex);
-    if (releaseGroupMatch && releaseGroupMatch[1].trim().length >= 2 && !releaseGroupTag
-        && !isTechToken(releaseGroupMatch[1])) {
-        releaseGroupTag = releaseGroupMatch[1].trim();
-        name = name.replace(groupChainRegex, '').trim();
-    }
-    name = removeTokens(name);
-    var hasEpisodeTitle = name.includes(epTitleSep);
-    var epCodeMatch = name.match(/S\d{2}[\s]?E\d{2,4}(?:[-+]E\d{2,4})?/i);
-    if (epCodeMatch) {
-        name = name.replace(epCodeMatch[0], epCodeMatch[0].replace(/S(\d{2})\s+E(\d{2,4})/, 'S$1E$2'));
-        var epCodeIdx = name.indexOf(epCodeMatch[0].replace(/S(\d{2})\s+E(\d{2,4})/, 'S$1E$2'));
-        var rawTitlePart = name.substring(0, epCodeIdx);
-        var titlePart = rawTitlePart.replace(/\s*-\s*$/, '').trim();
-        var titleHasHyphen = /\s-\s/.test(titlePart);
-        var hasHyphenBeforeEp = /\s+-\s*$/.test(rawTitlePart);
-        var needsHyphen = hasEpisodeTitle || titleHasHyphen;
-        if (needsHyphen && !hasHyphenBeforeEp)
-            name = name.replace(/\s+(?=S\d{2}E\d{2})/i, ' - ');
-        else if (!needsHyphen && hasHyphenBeforeEp)
-            name = name.replace(/\s+-\s+(?=S\d{2}E\d{2})/i, ' ');
-    }
-    name = name.split(epTitleSep).join(' - ');
-    name = name.replace(/\b(Mr|Mrs|Ms|Dr|St|Jr|Sr|Prof|vs)\.(?=\s)/gi, '$1DOT');
-    name = name.replace(/\.([a-z]{2,4})(?=\s|-|pt|$)/gi, 'DOT$1');
-    name = name.replace(/[._]/g, ' ');
-    name = name.replace(/DOT/g, '.');
-    if (!isBracketedMovieTitle)
-        name = name.replace(/\[[^\]]*\]/g, '');
-    name = name.replace(/\s*\+\s*/g, ' ').trim();
-    name = name.replace(/\s+/g, ' ').trim();
-    name = name.replace(/[\s-]+$/, '').trim();
-    name = name.replace(/\s+-+\s*$/, '').trim();
-    name = name.replace(/(\s+-){2,}/g, ' -').trim();
-    name = name.replace(/-{2,}/g, '-');
-    name = name.replace(/\s-\s-\s/g, ' - ');
+    name = name.replace(/\s+/g, ' ').replace(/[\s-]+$/, '').trim();
     var resMap = {
         '480p': '480p',
         '576p': '576p',
@@ -632,27 +593,13 @@ var buildCleanName = function (fileObj, opts) {
         DCI4K: '2160p',
         '8KUHD': '8K',
     };
-    var resMatch = name.match(/\b(480p|576p|720p|1080p|1440p|2160p)\b/i);
-    var resolution = resMatch ? resMatch[0] : (resMap[fileObj.video_resolution || ''] || '');
+    var resMatch = tech.match(/\b(480p|576p|720p|1080p|1440p|2160p)\b/i);
+    var resolution = resMatch ? resMatch[1] : (resMap[fileObj.video_resolution || ''] || '');
     var sourceResolution = sourceTag && resolution ? "".concat(sourceTag, "-").concat(resolution) : sourceTag || resolution;
-    if (!releaseGroupTag || /^(sonarr|radarr|lidarr|readarr)$/i.test(releaseGroupTag.trim())) {
-        releaseGroupTag = opts.unknownGroup;
-    }
-    if (resMatch)
-        name = name.replace(resMatch[0], '').replace(/\s+/g, ' ').trim();
-    name = name.replace(/\s+-\s+$/, '').trim();
-    var movieVersion = '';
-    if (versionTag) {
-        var epVer = /(S\d{2}E\d{2,4}(?:[-+]E\d{2,4})?)(?![v\d])/i;
-        if (epVer.test(name))
-            name = name.replace(epVer, "$1".concat(versionTag));
-        else
-            movieVersion = versionTag;
-    }
     return fillTemplate(opts.template, {
         title: name,
         year: year,
-        version: movieVersion,
+        version: episode ? '' : versionTag,
         notes: notes,
         edition: editionTag,
         audioLanguages: audioLanguagesTag,
@@ -663,8 +610,8 @@ var buildCleanName = function (fileObj, opts) {
         hdr: hdrTag,
         videoCodec: videoCodecTag,
         audioCodec: audioTag,
-        releaseGroup: releaseGroupTag,
-    }) + ext;
+        releaseGroup: parts.group || opts.unknownGroup,
+    }, base) + ext;
 };
 exports.buildCleanName = buildCleanName;
 var sniffEncoder = function (filePath) {
@@ -686,6 +633,21 @@ var sniffEncoder = function (filePath) {
         return 'unreadable';
     }
 };
+// A name that only differs in case is the same file on a case-insensitive filesystem
+var isSameFile = function (a, b) { return __awaiter(void 0, void 0, void 0, function () {
+    var _a, statA, statB;
+    return __generator(this, function (_b) {
+        switch (_b.label) {
+            case 0:
+                if (a.toLowerCase() !== b.toLowerCase())
+                    return [2 /*return*/, false];
+                return [4 /*yield*/, Promise.all([fs_1.promises.stat(a), fs_1.promises.stat(b)])];
+            case 1:
+                _a = _b.sent(), statA = _a[0], statB = _a[1];
+                return [2 /*return*/, statA.ino === statB.ino && statA.dev === statB.dev];
+        }
+    });
+}); };
 var arrBase = function (url) {
     var u = String(url || '').trim();
     return u ? "".concat(u.replace(/\/+$/, '').replace(/\/api\/v3$/, ''), "/api/v3") : '';
@@ -808,14 +770,18 @@ var rescan = function (args, sonarr, radarr, filePath) { return __awaiter(void 0
             case 7:
                 i++;
                 return [3 /*break*/, 1];
-            case 8: return [2 /*return*/];
+            case 8:
+                if (targets.length > 0) {
+                    args.jobLog("No matching series or movie found in Sonarr/Radarr for ".concat(filePath, " (check path mappings).\n"));
+                }
+                return [2 /*return*/];
         }
     });
 }); };
 var plugin = function (args) { return __awaiter(void 0, void 0, void 0, function () {
-    var lib, filePath, sonarr, radarr, sourceTitle, _a, newBase, newPath;
-    return __generator(this, function (_b) {
-        switch (_b.label) {
+    var lib, filePath, sonarr, radarr, sourceTitle, _a, newBase, newPath, _b;
+    return __generator(this, function (_c) {
+        switch (_c.label) {
             case 0:
                 lib = require('../../../../../methods/lib')();
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars,no-param-reassign
@@ -826,11 +792,11 @@ var plugin = function (args) { return __awaiter(void 0, void 0, void 0, function
                 if (!(args.inputs.lookUpRelease === true)) return [3 /*break*/, 2];
                 return [4 /*yield*/, lookUpSourceTitle(args, sonarr, radarr, filePath)];
             case 1:
-                _a = _b.sent();
+                _a = _c.sent();
                 return [3 /*break*/, 3];
             case 2:
                 _a = null;
-                _b.label = 3;
+                _c.label = 3;
             case 3:
                 sourceTitle = _a;
                 if (sourceTitle)
@@ -852,6 +818,19 @@ var plugin = function (args) { return __awaiter(void 0, void 0, void 0, function
                     args.jobLog("Dry run, would rename to: ".concat(newBase, "\n"));
                     return [2 /*return*/, { outputFileObj: args.inputFileObj, outputNumber: 1, variables: args.variables }];
                 }
+                return [4 /*yield*/, (0, fileUtils_1.fileExists)(newPath)];
+            case 4:
+                _b = (_c.sent());
+                if (!_b) return [3 /*break*/, 6];
+                return [4 /*yield*/, isSameFile(filePath, newPath)];
+            case 5:
+                _b = !(_c.sent());
+                _c.label = 6;
+            case 6:
+                if (_b) {
+                    args.jobLog("Target file already exists, skipping rename to avoid overwriting: ".concat(newPath, "\n"));
+                    return [2 /*return*/, { outputFileObj: args.inputFileObj, outputNumber: 1, variables: args.variables }];
+                }
                 return [4 /*yield*/, (0, fileMoveOrCopy_1.default)({
                         operation: 'move',
                         sourcePath: filePath,
@@ -859,15 +838,15 @@ var plugin = function (args) { return __awaiter(void 0, void 0, void 0, function
                         args: args,
                         requireSourceDeletion: true,
                     })];
-            case 4:
-                _b.sent();
+            case 7:
+                _c.sent();
                 args.jobLog("Renamed to: ".concat(newBase, "\n"));
-                if (!(args.inputs.rescan === true)) return [3 /*break*/, 6];
+                if (!(args.inputs.rescan === true)) return [3 /*break*/, 9];
                 return [4 /*yield*/, rescan(args, sonarr, radarr, newPath)];
-            case 5:
-                _b.sent();
-                _b.label = 6;
-            case 6: return [2 /*return*/, {
+            case 8:
+                _c.sent();
+                _c.label = 9;
+            case 9: return [2 /*return*/, {
                     outputFileObj: __assign(__assign({}, args.inputFileObj), { _id: newPath }),
                     outputNumber: 1,
                     variables: args.variables,
