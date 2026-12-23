@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-23
+
+Update if you use Clean Media Renames as a flow plugin. Version 1.3.0 could cut words from a title, and the rename is permanent.
+
+### Changed
+
+- Clean Media Renames (flow): `{edition-Final Cut}` becomes `{Final Cut}`, and IDs like `{imdb-tt1234567}` stay after the year.
+- Set Video & Audio Track Titles (flow): bitrates below 1 Mbps are written in kbps, instead of only those below 700 kbps. IDs like `{imdb-tt1234567}` are left out of the title.
+
+### Fixed
+
+- Clean Media Renames (flow): titles like `Deal With It`, `Mad Max`, `Charlotte's Web` and `[REC]` are no longer cut.
+- Clean Media Renames (flow): SDR video no longer keeps an HDR label from the old filename, and HDR10+ is read from MediaInfo or the filename.
+- Set Video & Audio Track Titles (flow): titles like `Charlotte's Web`, `[REC]` and `1917` are written in full.
+
 ## [1.3.0] - 2026-12-22
 
 If you use the flow plugins, check two defaults after updating: Rescan After Rename in Clean Media Renames is now off, and Primary Languages is now only `eng`.
@@ -73,7 +88,8 @@ If you use the flow plugins, check two defaults after updating: Rescan After Ren
 
 - First release: ten classic plugins for Tdarr's transcode stack and an `install.sh` that copies them into the container.
 
-[unreleased]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.3.0...HEAD
+[unreleased]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.1...v1.2.2
