@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
+If you use Fill Subtitle Languages & Measure ASS Size in a flow, replace it with the two new plugins below. The installer doesn't remove the old one, so existing flows keep working until you do.
+
+### Added
+
+- Fill Subtitle Languages (flow): the language half of the old plugin, unchanged.
+- Check ASS Subtitle Size (flow): the measuring half. Files with small subtitles now get their own output, and the result is stored in the flow variables `assSubtitleRatio` and `assSubtitleSmall`.
+
+### Changed
+
+- Check ASS Subtitle Size measures every language by default, instead of only English and Swedish.
+- Check ASS Subtitle Size only writes the `TDARR_SUB_RATIO` and `TDARR_SUB_SMALL` tags when Write MKV Tags is on. It's off by default. Files that already have the tags are measured again instead of skipped.
+
+### Removed
+
+- Fill Subtitle Languages & Measure ASS Size (flow), split into the two plugins above.
+
 ## [1.3.1] - 2026-12-23
 
 Update if you use Clean Media Renames as a flow plugin. Version 1.3.0 could cut words from a title, and the rename is permanent.
@@ -88,7 +106,8 @@ If you use the flow plugins, check two defaults after updating: Rescan After Ren
 
 - First release: ten classic plugins for Tdarr's transcode stack and an `install.sh` that copies them into the container.
 
-[unreleased]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.3.1...HEAD
+[unreleased]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/Smiiiles/tdarr-plugins/compare/v1.2.2...v1.2.3

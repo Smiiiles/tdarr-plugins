@@ -23,8 +23,9 @@ Built for and tested on my own setup: Tdarr 3.14.00 in Docker on Linux, AMD RX 4
 | Audio Language Filter | ✓ | ✓ | Keeps one audio stream per language, preferring lossless. The flow version is called Keep Best Audio Stream Per Language, ranks commentary tracks last and can also prefer channels or bitrate. |
 | Adaptive Opus Audio Transcoder | ✓ | ✓ | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
 | VAAPI HEVC + Opus Transcode | ✓ | | Bitrate filter, VAAPI HEVC 8-bit encode and Opus audio in one pass. In a flow, use Tdarr's Set Video Encoder with the plugins above. |
-| Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, and audio track titles from language, bitrate and layout. The flow version uses templates and refreshes the track statistics first, so the bitrates are right after a transcode. The classic one also does the job of the plugin below. Uses `mkvpropedit`, in place. |
-| Fill Subtitle Languages & Measure ASS Size | | ✓ | Fills in missing subtitle languages from MediaInfo, and tags files with small ASS/SSA subtitles with `TDARR_SUB_RATIO` and `TDARR_SUB_SMALL`. |
+| Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, and audio track titles from language, bitrate and layout. The flow version uses templates and refreshes the track statistics first, so the bitrates are right after a transcode. The classic one also does the job of the two plugins below. Uses `mkvpropedit`, in place. |
+| Fill Subtitle Languages | | ✓ | Fills in missing subtitle languages from Tdarr's MediaInfo scan. Uses `mkvpropedit`, in place. |
+| Check ASS Subtitle Size | | ✓ | Measures the font size of ASS/SSA subtitles and sends files with small ones to their own output. Can also store the result in `TDARR_SUB_RATIO` and `TDARR_SUB_SMALL` tags (off by default). |
 | Clean Media Renames | ✓ | ✓ | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and can tell Sonarr/Radarr to rescan. |
 | File Size Check | ✓ | ✓ | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. |
 
@@ -32,17 +33,18 @@ Classic plugins are in [classic/](classic), flow plugins in [flow/](flow).
 
 ## What they replace
 
-Existing Tdarr plugins that do the same job, alone or chained together. Where it says what they can't do, that's the gap the plugin fills.
+The first three are new and don't replace anything. The rest do the same job as existing Tdarr plugins, alone or chained together. Where it says what those can't do, that's the gap the plugin fills.
 
+- **Set Video & Audio Track Titles:** Nothing, it's an entirely new feature. Run MKVPropEdit only adds track statistics tags.
+- **Fill Subtitle Languages:** Nothing, also new
+- **Check ASS Subtitle Size:** Nothing, also new
 - **Hardlink Filter:** Check For Hardlinks (can't log skipped files)
 - **Modified Date Filter:** `Tdarr_Plugin_tsld_filter_modified_date` (same check, but it also filters Tdarr's cache files, so a file that was just transcoded earlier in the stack counts as 0 days old and gets stopped. This one lets cache files through.)
 - **HEVC Bitrate Filter:** A combo of Check Video Resolution, Check Video Bitrate, Check HDR, Check 10 Bit and Check Video Codec
 - **Image Removal:** Remove Stream By Property
 - **Audio Language Filter:** Remove Stream By Property (drops languages but can't pick the best stream)
-- **Adaptive Opus Audio Transcoder:** A combo of Check Audio Codec, Check Audio Bitrate and Check Channel Count (per file, not per stream)
-- **VAAPI HEVC + Opus Transcode:** A combo of Set Video Encoder and everything the plugins above replace
-- **Set Video & Audio Track Titles:** Nothing, it's an entirely new feature. Run MKVPropEdit only adds track statistics tags.
-- **Fill Subtitle Languages & Measure ASS Size:** Nothing, also new
+- **Adaptive Opus Audio Transcoder:** A combo of Check Audio Codec, Check Audio Bitrate, Check Channel Count and Ensure Audio Stream (the checks are per file, not per stream, and Ensure Audio Stream adds one extra stream at a fixed bitrate instead of transcoding each stream)
+- **VAAPI HEVC + Opus Transcode:** A combo of Set Video Encoder and everything HEVC Bitrate Filter and Adaptive Opus Audio Transcoder replace
 - **Clean Media Renames:** A combo of Rename File, Apply Radarr Or Sonarr Naming Policy and Notify Radarr Or Sonarr
 - **File Size Check:** A combo of Compare File Size Ratio, Run Health Check, Check Streams Count, Compare File Duration Ratio and Check Video Bitrate
 
@@ -54,13 +56,14 @@ The flow plugins are submitted to the official [Tdarr_Plugins](https://github.co
 - [#1068](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1068) Clean Media Renames
 - [#1069](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1069) Set Video & Audio Track Titles
 - [#1073](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1073) Keep Best Audio Stream Per Language (Audio Language Filter)
+- [#1074](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1074) Check ASS Subtitle Size
 
 The flow plugins here are the same as in those PRs, except that Set Video & Audio Track Titles also keeps a `- CQP 20` ending that the classic plugins wrote.
 
-Two plugins are all-in-one versions that stay here. Upstream they are split into smaller ones:
+Two plugins look different upstream:
 
-- HEVC Bitrate Filter: Check Bitrate By Resolution ([#1071](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1071), merged) and Check HDR Video 2.0.0 ([#1093](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1093))
-- Fill Subtitle Languages & Measure ASS Size: an option on Run MKVPropEdit ([#1092](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1092)) and Check ASS Subtitle Size ([#1074](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1074))
+- HEVC Bitrate Filter is all-in-one here. Upstream it's split into Check Bitrate By Resolution ([#1071](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1071), merged) and Check HDR Video 2.0.0 ([#1093](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1093)).
+- Fill Subtitle Languages is its own plugin here. Upstream it's an option on Run MKVPropEdit ([#1092](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1092)).
 
 File Size Check stays here only. Its upstream PR ([#1072](https://github.com/HaveAGitGat/Tdarr_Plugins/pull/1072)) was closed, since existing nodes like Compare File Size Ratio and Run Health Check cover most of it.
 
@@ -85,7 +88,8 @@ My movie and TV libraries run this flow. The anime flow is the same with quality
 13. Replace Original File
 14. Clean Media Renames: primary languages `eng,swe`, Rescan After Rename on
 15. Set Video & Audio Track Titles: Add Channel Layout `atmos`
-16. Fill Subtitle Languages & Measure ASS Size
+16. Fill Subtitle Languages
+17. Check ASS Subtitle Size: languages `eng,swe`, Write MKV Tags on
 
 ## Classic stack
 
