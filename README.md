@@ -24,7 +24,7 @@ Built for and tested on my own setup: Tdarr 3.14.00 in Docker on Linux, AMD RX 4
 | Adaptive Opus Audio Transcoder | ✓ | ✓ | Copies or transcodes each audio stream to Opus, with the bitrate based on codec, bitrate and channel layout. |
 | VAAPI HEVC + Opus Transcode | ✓ | | Bitrate filter, VAAPI HEVC 8-bit encode and Opus audio in one pass. In a flow, use Tdarr's Set Video Encoder with the plugins above. |
 | Set Video & Audio Track Titles | ✓ | ✓ | Sets the video track title from the filename and bitrate, and audio track titles from language, bitrate and layout. The flow version uses templates and refreshes the track statistics first, so the bitrates are right after a transcode. The classic one also does the job of the two plugins below. Uses `mkvpropedit`, in place. |
-| Fill Subtitle Languages | | ✓ | Fills in missing subtitle languages from Tdarr's MediaInfo scan. Uses `mkvpropedit`, in place. |
+| Fill Subtitle Languages | | ✓ | Fills in missing subtitle languages from Tdarr's MediaInfo scan. Uses `mkvpropedit`, in place. Put it before Begin Command. |
 | Check ASS Subtitle Size | | ✓ | Measures the font size of ASS/SSA subtitles and sends files with small ones to their own output. Can also store the result in `TDARR_SUB_RATIO` and `TDARR_SUB_SMALL` tags (off by default). |
 | Clean Media Renames | ✓ | ✓ | Rebuilds the filename as `Title - SxxExx - Episode (Source-Resolution HDR Codec Audio)` and can tell Sonarr/Radarr to rescan. |
 | File Size Check | ✓ | ✓ | Checks the source for corruption and the new file size against the original. On failure it writes a hidden `TDARR_SIZE_FAIL` tag so the file is skipped for good instead of looping. |
@@ -75,21 +75,22 @@ My movie and TV libraries run this flow. The anime flow is the same with quality
 
 1. Input File
 2. Hardlink Filter. Output 2 is left unconnected, so hardlinked files end the flow here.
-3. Begin Command
-4. Remove Stream By Property: video codec `mjpeg,png` (cover art)
-5. Reorder Streams
-6. Set Container: `mkv`
-7. Audio Language Filter
-8. Adaptive Opus Audio Transcoder
-9. HEVC Bitrate Filter. Output 2 skips the video encode and goes straight to Execute.
-10. Set Video Encoder: HEVC, VAAPI, quality 20
-11. Execute
-12. File Size Check, bounds 38-105%. On output 2 the flow starts over from the original without encoding the video, so the audio, name and titles still get done. If the check fails again it goes to Fail Flow, which keeps the original.
-13. Replace Original File
-14. Clean Media Renames: primary languages `eng,swe`, Rescan After Rename on
-15. Set Video & Audio Track Titles: Add Channel Layout `atmos`
-16. Fill Subtitle Languages
-17. Check ASS Subtitle Size: languages `eng,swe`, Write MKV Tags on
+3. Fill Subtitle Languages. It runs before FFmpeg, because FFmpeg drops languages that are only stored in Matroska's newer IETF field.
+4. Begin Command
+5. Remove Stream By Property: video codec `mjpeg,png` (cover art)
+6. Reorder Streams
+7. Set Container: `mkv`
+8. Audio Language Filter
+9. Adaptive Opus Audio Transcoder
+10. HEVC Bitrate Filter. Output 2 skips the video encode and goes straight to Execute.
+11. Tags: Worker Type: `GPU`. Without it a CPU worker would encode the video with libx265. With it the file is handed to a GPU worker, and CPU workers only finish files that don't need a video encode.
+12. Set Video Encoder: HEVC, VAAPI, quality 20
+13. Execute
+14. File Size Check, bounds 38-105%. On output 2 the flow starts over from the original without encoding the video, so the audio, name and titles still get done. If the check fails again it goes to Fail Flow, which keeps the original.
+15. Replace Original File
+16. Clean Media Renames: primary languages `eng,swe`, Rescan After Rename on
+17. Set Video & Audio Track Titles: Add Channel Layout `atmos`
+18. Check ASS Subtitle Size: languages `eng,swe`, Write MKV Tags on
 
 ## Classic stack
 
